@@ -40,6 +40,16 @@ import torch
 import torch.nn as nn
 import torch.optim as optim
 from torch.utils.data import DataLoader
+import json
+import os
+import numpy as np
+import matplotlib.pyplot as plt
+
+from sklearn.metrics import (
+    confusion_matrix,
+    classification_report,
+    ConfusionMatrixDisplay
+)
 
 from monai.data import Dataset as MonaiDataset
 from monai.networks.nets import DenseNet121
@@ -71,13 +81,13 @@ CLASS_NAMES = ["benign", "malignant", "normal"]   # folder names = class names, 
 # QUICK_TEST_MODE — leave True while on CPU. Shrinks everything so you can
 # verify the pipeline runs end-to-end in minutes. Flip to False on the RTX 4070.
 # ==============================================================================
-QUICK_TEST_MODE = True
+QUICK_TEST_MODE = False
 
 CONFIG = {
     "data_root": DATA_ROOT,
     "img_size": 96 if QUICK_TEST_MODE else 224,
-    "batch_size": 8 if QUICK_TEST_MODE else 64,
-    "epochs": 2 if QUICK_TEST_MODE else 25,
+    "batch_size": 16 if QUICK_TEST_MODE else 64,
+    "epochs": 10 if QUICK_TEST_MODE else 25,
     "max_samples_per_class": 20 if QUICK_TEST_MODE else None,  # caps data for the smoke test
     "lr": 3e-4,
     "weight_decay": 1e-4,
