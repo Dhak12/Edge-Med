@@ -1,0 +1,14 @@
+{
+    "total_images": 60,
+    "train_images": 42,
+    "validation_images": 9,
+    "test_images": 9,
+    "train_percentage": 70.0,
+    "validation_percentage": 15.0,
+    "test_percentage": 15.0,
+    "classes": [
+        "benign",
+        "malignant",
+        "normal"
+    ]
+}
