@@ -1,0 +1,24 @@
+EdgeMed Swin-T Test Evaluation
+Device: cuda
+Checkpoint epoch: 4
+Test samples: 1298
+Accuracy: 0.9784
+Macro precision: 0.9815
+Macro recall: 0.9845
+Macro F1: 0.9828
+
+Classification report:
+              precision    recall  f1-score   support
+
+      Normal     0.9934    1.0000    0.9967       150
+      Benign     0.9609    0.9885    0.9745       522
+   Malignant     0.9902    0.9649    0.9773       626
+
+    accuracy                         0.9784      1298
+   macro avg     0.9815    0.9845    0.9828      1298
+weighted avg     0.9788    0.9784    0.9784      1298
+
+Confusion matrix (rows=actual, columns=predicted):
+[[150   0   0]
+ [  0 516   6]
+ [  1  21 604]]
