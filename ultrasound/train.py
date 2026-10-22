@@ -97,21 +97,17 @@ for class_name in CLASSES:
         )
 
     for filename in os.listdir(folder):
-        if (
-            filename.lower().endswith(
-                (
-                    ".png",
-                    ".jpg",
-                    ".jpeg",
-                    ".bmp",
-                    ".tif",
-                    ".tiff",
-                )
-            )
-            and "mask" not in filename.lower()
-            and "segmentation" not in filename.lower()
-        ):
 
+        if filename.lower().endswith(
+            (
+                ".png",
+                ".jpg",
+                ".jpeg",
+                ".bmp",
+                ".tif",
+                ".tiff"
+            )
+        ):
 
             image_paths.append(
                 os.path.join(
