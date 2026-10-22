@@ -1,0 +1,5 @@
+data/
+models/
+results_backup_before_rtx_training/
+__pycache__/
+*.pyc
