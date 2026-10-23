@@ -1,86 +1,68 @@
-"""
-================================================================================
-EdgeMed :: Mammography Branch — MONAI Training Script (folder-per-class data)
-================================================================================
-Training target : local machine (CPU now, RTX 4070 later)
-Deployment target: Jetson Orin Nano (ONNX -> TensorRT, later)
-Framework        : MONAI (Medical Open Network for AI), built on PyTorch
-
-Dataset layout expected (matches your pendrive):
-    DATA_ROOT/
-        benign/     *.png / *.jpg
-        malignant/  *.png / *.jpg
-        normal/     *.png / *.jpg
-
---------------------------------------------------------------------------------
-REQUIREMENTS  (copy into requirements.txt, or pip install directly)
---------------------------------------------------------------------------------
-torch>=2.1.0             # CPU now: pip install torch torchvision
-                          # RTX 4070 later: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu121
-torchvision>=0.16.0
-monai>=1.3.0
-pandas>=2.0.0
-numpy>=1.24.0
-Pillow>=10.0.0
-scikit-learn>=1.3.0
-tqdm>=4.66.0
-onnx>=1.15.0
-onnxruntime>=1.16.0      # swap for onnxruntime-gpu once on the RTX 4070
-================================================================================
-"""
+# ============================================================
+# EDGE MED - MAMMOGRAPHY MODALITY
+# MONAI + DenseNet121
+# Full Training + Validation + Testing + Graphs + ONNX Export
+# ============================================================
 
 import os
-import glob
-import time
-import copy
 import json
-import numpy as np
+import random
+from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.optim as optim
-from torch.utils.data import DataLoader
-import json
-import os
-import numpy as np
 import matplotlib.pyplot as plt
 
+from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
     confusion_matrix,
     classification_report,
-    ConfusionMatrixDisplay
+    ConfusionMatrixDisplay,
 )
+from torch.utils.data import DataLoader
 
-from monai.data import Dataset as MonaiDataset
-from monai.networks.nets import DenseNet121
+from monai.data import Dataset
 from monai.transforms import (
-    Compose, LoadImaged, EnsureChannelFirstd, ScaleIntensityd, Resized,
-    RandFlipd, RandRotate90d, RandAdjustContrastd, EnsureTyped, RepeatChanneld,
+    Compose,
+    LoadImaged,
+    EnsureChannelFirstd,
+    ScaleIntensityd,
+    Resized,
+    RepeatChanneld,
+    RandFlipd,
+    RandRotate90d,
+    RandAdjustContrastd,
+    EnsureTyped,
 )
+from monai.networks.nets import DenseNet121
 
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, precision_recall_fscore_support, roc_auc_score
-from tqdm import tqdm
 
-# ==============================================================================
-# >>> ADD YOUR DATASET HERE <<<
-# ------------------------------------------------------------------------------
-# DATA_ROOT must point directly at the folder that CONTAINS benign/ malignant/
-# normal/ subfolders — i.e. your "CLAHE_images" folder.
+# ============================================================
+# 1. CONFIGURATION
+# ============================================================
+# IMPORTANT:
+# Replace this with the actual folder on YOUR computer.
+# Expected structure:
+# CLAHE_images/
+#   benign/
+#   malignant/
+#   normal/
 #
-# From your screenshot, on Windows this looks like:
-#   DATA_ROOT = "D:/MAMOGRPHY/archive (2)/CLAHE_images"
-# ==============================================================================
-ONNX_PATH = "./checkpoints/mammography_densenet121.onnx"
-DATA_ROOT = "C:/Users/DELL/Desktop/dhakshita/7th SEM/Edge Med/mamography/archive (2)/CLAHE_images"   # <-- FILL THIS IN, e.g. "D:/MAMOGRPHY/archive (2)/CLAHE_images"
-# ==============================================================================
+# Do not use your friend's C:/Users/DELL/... path unless the
+# dataset really exists at that location on your computer.
 
-CLASS_NAMES = ["benign", "malignant", "normal"]   # folder names = class names, in label order
+DATA_ROOT = r"C:\PATH\TO\YOUR\CLAHE_images"
 
-# ==============================================================================
-# QUICK_TEST_MODE — leave True while on CPU. Shrinks everything so you can
-# verify the pipeline runs end-to-end in minutes. Flip to False on the RTX 4070.
-# ==============================================================================
+CLASS_NAMES = ["benign", "malignant", "normal"]
+
+# Full training configuration
 QUICK_TEST_MODE = False
 
 CONFIG = {
@@ -88,247 +70,582 @@ CONFIG = {
     "img_size": 96 if QUICK_TEST_MODE else 224,
     "batch_size": 16 if QUICK_TEST_MODE else 64,
     "epochs": 10 if QUICK_TEST_MODE else 25,
-    "max_samples_per_class": 20 if QUICK_TEST_MODE else None,  # caps data for the smoke test
+    "max_samples_per_class": 20 if QUICK_TEST_MODE else None,
     "lr": 3e-4,
     "weight_decay": 1e-4,
     "val_split": 0.15,
     "test_split": 0.15,
-    "num_workers": 0 if QUICK_TEST_MODE else 4,
+    "num_workers": 0,
     "seed": 42,
+    # Outputs are created relative to the directory from which
+    # you launch this script. Prefer running it from the
+    # mammography project folder.
     "checkpoint_dir": "./checkpoints",
     "onnx_export_path": "./checkpoints/mammography_densenet121.onnx",
     "device": "cuda" if torch.cuda.is_available() else "cpu",
 }
 
-os.makedirs(CONFIG["checkpoint_dir"], exist_ok=True)
-torch.manual_seed(CONFIG["seed"])
-np.random.seed(CONFIG["seed"])
+
+# ============================================================
+# 2. SETUP OUTPUTS AND RANDOM SEED
+# ============================================================
+
+OUTPUT_DIR = Path(CONFIG["checkpoint_dir"])
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+DEVICE = torch.device(CONFIG["device"])
 
 
-# ------------------------------------------------------------------------------
-# DATA PREP — scan benign/ malignant/ normal/ subfolders directly (no CSV)
-# ------------------------------------------------------------------------------
-def build_data_list(data_root, max_per_class=None):
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(seed)
+    # Improve reproducibility. This may reduce training speed.
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+
+
+set_seed(CONFIG["seed"])
+
+print("=" * 70)
+print("EDGE MED - MAMMOGRAPHY TRAINING")
+print("=" * 70)
+print(f"Dataset: {CONFIG['data_root']}")
+print(f"Device: {DEVICE}")
+if torch.cuda.is_available():
+    print(f"GPU: {torch.cuda.get_device_name(0)}")
+print(f"Image size: {CONFIG['img_size']} x {CONFIG['img_size']}")
+print(f"Batch size: {CONFIG['batch_size']}")
+print(f"Epochs: {CONFIG['epochs']}")
+print(f"Quick test mode: {QUICK_TEST_MODE}")
+print("=" * 70)
+
+
+# ============================================================
+# 3. BUILD DATA LIST
+# ============================================================
+
+SUPPORTED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff"}
+
+
+def build_data_list():
     data = []
-    exts = ("*.png", "*.jpg", "*.jpeg")
-    for label_idx, class_name in enumerate(CLASS_NAMES):
-        class_dir = os.path.join(data_root, class_name)
-        files = []
-        for ext in exts:
-            files.extend(glob.glob(os.path.join(class_dir, ext)))
-        if not files:
-            print(f"[!] WARNING: no images found in {class_dir} — check DATA_ROOT and folder names.")
-        if max_per_class:
-            np.random.shuffle(files)
-            files = files[:max_per_class]
-        for f in files:
-            data.append({"img": f, "label": label_idx})
-        print(f"  {class_name}: {len(files)} images")
+    root = Path(CONFIG["data_root"])
+
+    if not root.is_dir():
+        raise FileNotFoundError(
+            f"Dataset folder not found: {root}\n"
+            "Edit DATA_ROOT near the top of this script."
+        )
+
+    print("\nScanning dataset...")
+    for class_index, class_name in enumerate(CLASS_NAMES):
+        class_dir = root / class_name
+        if not class_dir.is_dir():
+            print(f"WARNING: Class folder not found: {class_dir}")
+            continue
+
+        files = sorted(
+            file_path for file_path in class_dir.iterdir()
+            if file_path.is_file()
+            and file_path.suffix.lower() in SUPPORTED_EXTENSIONS
+        )
+
+        if CONFIG["max_samples_per_class"] is not None:
+            # Deterministically select a subset for quick smoke tests.
+            files = files[:CONFIG["max_samples_per_class"]]
+
+        print(f"{class_name}: {len(files)} images")
+        data.extend(
+            {"image": str(file_path), "label": class_index}
+            for file_path in files
+        )
+
+    missing = [name for name in CLASS_NAMES if not (root / name).is_dir()]
+    if missing:
+        raise RuntimeError(
+            f"Missing class folders: {missing}. "
+            f"Expected {CLASS_NAMES} under {root}"
+        )
+
+    counts = [sum(item["label"] == i for item in data) for i in range(len(CLASS_NAMES))]
+    if any(count == 0 for count in counts):
+        raise RuntimeError(
+            f"At least one class has no supported images. Counts: {dict(zip(CLASS_NAMES, counts))}"
+        )
+
     return data
 
 
-# ------------------------------------------------------------------------------
-# MONAI TRANSFORMS
-# ------------------------------------------------------------------------------
-# NOTE: CLAHE mammography images are grayscale (1 channel). DenseNet121 is
-# pretrained on 3-channel ImageNet, so RepeatChanneld duplicates the single
-# channel into 3 identical channels — the standard fix for feeding grayscale
-# medical images into an RGB-pretrained backbone.
+all_data = build_data_list()
+all_labels = [item["label"] for item in all_data]
+
+print("\n" + "=" * 70)
+print("DATASET SUMMARY")
+print("=" * 70)
+print(f"Total images: {len(all_data)}")
+for i, class_name in enumerate(CLASS_NAMES):
+    print(f"{class_name}: {all_labels.count(i)}")
+
+
+# ============================================================
+# 4. TRAIN / VALIDATION / TEST SPLIT
+# ============================================================
+# This script expects class folders, not pre-made train/val/test
+# folders. If images from the same patient or study occur more
+# than once, split by patient/study instead to prevent leakage.
+
+train_data, temp_data = train_test_split(
+    all_data,
+    test_size=CONFIG["val_split"] + CONFIG["test_split"],
+    stratify=all_labels,
+    random_state=CONFIG["seed"],
+)
+
+temp_labels = [item["label"] for item in temp_data]
+relative_test_size = CONFIG["test_split"] / (
+    CONFIG["val_split"] + CONFIG["test_split"]
+)
+
+val_data, test_data = train_test_split(
+    temp_data,
+    test_size=relative_test_size,
+    stratify=temp_labels,
+    random_state=CONFIG["seed"],
+)
+
+print("\n" + "=" * 70)
+print("DATA SPLIT")
+print("=" * 70)
+print(f"Training images:   {len(train_data)}")
+print(f"Validation images: {len(val_data)}")
+print(f"Testing images:    {len(test_data)}")
+print(
+    "Split ratio: "
+    f"{len(train_data) / len(all_data) * 100:.2f}% / "
+    f"{len(val_data) / len(all_data) * 100:.2f}% / "
+    f"{len(test_data) / len(all_data) * 100:.2f}%"
+)
+
+
+def print_class_distribution(data, name):
+    labels = [item["label"] for item in data]
+    print(f"\n{name} class distribution:")
+    for i, class_name in enumerate(CLASS_NAMES):
+        print(f"  {class_name}: {labels.count(i)}")
+
+
+print_class_distribution(train_data, "Training")
+print_class_distribution(val_data, "Validation")
+print_class_distribution(test_data, "Testing")
+
+split_information = {
+    "total_images": len(all_data),
+    "train_images": len(train_data),
+    "validation_images": len(val_data),
+    "test_images": len(test_data),
+    "train_percentage": len(train_data) / len(all_data) * 100,
+    "validation_percentage": len(val_data) / len(all_data) * 100,
+    "test_percentage": len(test_data) / len(all_data) * 100,
+    "classes": CLASS_NAMES,
+    "seed": CONFIG["seed"],
+    "quick_test_mode": QUICK_TEST_MODE,
+    "image_size": CONFIG["img_size"],
+}
+
+with open(OUTPUT_DIR / "mammography_data_split.json", "w", encoding="utf-8") as f:
+    json.dump(split_information, f, indent=4)
+
+
+# ============================================================
+# 5. MONAI TRANSFORMS
+# ============================================================
 train_transforms = Compose([
-    LoadImaged(keys=["img"], image_only=True),
-    EnsureChannelFirstd(keys=["img"]),
-    ScaleIntensityd(keys=["img"]),
-    Resized(keys=["img"], spatial_size=(CONFIG["img_size"], CONFIG["img_size"])),
-    RepeatChanneld(keys=["img"], repeats=3),
-    RandFlipd(keys=["img"], prob=0.5, spatial_axis=0),
-    RandRotate90d(keys=["img"], prob=0.5),
-    RandAdjustContrastd(keys=["img"], prob=0.3),
-    EnsureTyped(keys=["img"], dtype=torch.float32),
+    LoadImaged(keys=["image"]),
+    EnsureChannelFirstd(keys=["image"]),
+    ScaleIntensityd(keys=["image"]),
+    Resized(
+        keys=["image"],
+        spatial_size=(CONFIG["img_size"], CONFIG["img_size"]),
+    ),
+    RepeatChanneld(keys=["image"], repeats=3),
+    RandFlipd(keys=["image"], prob=0.5, spatial_axis=0),
+    RandRotate90d(keys=["image"], prob=0.5),
+    RandAdjustContrastd(keys=["image"], prob=0.3),
+    EnsureTyped(keys=["image"], dtype=torch.float32),
 ])
 
-eval_transforms = Compose([
-    LoadImaged(keys=["img"], image_only=True),
-    EnsureChannelFirstd(keys=["img"]),
-    ScaleIntensityd(keys=["img"]),
-    Resized(keys=["img"], spatial_size=(CONFIG["img_size"], CONFIG["img_size"])),
-    RepeatChanneld(keys=["img"], repeats=3),
-    EnsureTyped(keys=["img"], dtype=torch.float32),
+val_test_transforms = Compose([
+    LoadImaged(keys=["image"]),
+    EnsureChannelFirstd(keys=["image"]),
+    ScaleIntensityd(keys=["image"]),
+    Resized(
+        keys=["image"],
+        spatial_size=(CONFIG["img_size"], CONFIG["img_size"]),
+    ),
+    RepeatChanneld(keys=["image"], repeats=3),
+    EnsureTyped(keys=["image"], dtype=torch.float32),
 ])
 
 
-# ------------------------------------------------------------------------------
-# MODEL — MONAI DenseNet121, 3-class (benign / malignant / normal)
-# ------------------------------------------------------------------------------
-def build_model(num_classes=3):
-    return DenseNet121(spatial_dims=2, in_channels=3, out_channels=num_classes, pretrained=True)
+# ============================================================
+# 6. DATASETS AND DATALOADERS
+# ============================================================
+train_dataset = Dataset(data=train_data, transform=train_transforms)
+val_dataset = Dataset(data=val_data, transform=val_test_transforms)
+test_dataset = Dataset(data=test_data, transform=val_test_transforms)
+
+train_loader = DataLoader(
+    train_dataset,
+    batch_size=CONFIG["batch_size"],
+    shuffle=True,
+    num_workers=CONFIG["num_workers"],
+    pin_memory=torch.cuda.is_available(),
+)
+val_loader = DataLoader(
+    val_dataset,
+    batch_size=CONFIG["batch_size"],
+    shuffle=False,
+    num_workers=CONFIG["num_workers"],
+    pin_memory=torch.cuda.is_available(),
+)
+test_loader = DataLoader(
+    test_dataset,
+    batch_size=CONFIG["batch_size"],
+    shuffle=False,
+    num_workers=CONFIG["num_workers"],
+    pin_memory=torch.cuda.is_available(),
+)
 
 
-# ------------------------------------------------------------------------------
-# TRAIN / EVAL LOOP (multi-class metrics)
-# ------------------------------------------------------------------------------
-def run_epoch(model, loader, criterion, optimizer=None):
-    is_train = optimizer is not None
-    model.train() if is_train else model.eval()
+# ============================================================
+# 7. MODEL, LOSS, OPTIMIZER, SCHEDULER
+# ============================================================
+print("\nCreating DenseNet121...")
+model = DenseNet121(
+    spatial_dims=2,
+    in_channels=3,
+    out_channels=len(CLASS_NAMES),
+    pretrained=True,
+).to(DEVICE)
 
-    running_loss, all_preds, all_labels, all_probs = 0.0, [], [], []
-    torch.set_grad_enabled(is_train)
+criterion = nn.CrossEntropyLoss()
+optimizer = optim.AdamW(
+    model.parameters(),
+    lr=CONFIG["lr"],
+    weight_decay=CONFIG["weight_decay"],
+)
+scheduler = optim.lr_scheduler.CosineAnnealingLR(
+    optimizer,
+    T_max=CONFIG["epochs"],
+)
 
-    for batch in tqdm(loader, leave=False):
-        imgs = batch["img"].to(CONFIG["device"])
-        labels = batch["label"].to(CONFIG["device"])
+print(f"Model: {model.__class__.__name__}")
+print(f"Classes in output order: {CLASS_NAMES}")
+print(f"Input shape: 3 x {CONFIG['img_size']} x {CONFIG['img_size']}")
 
-        if is_train:
-            optimizer.zero_grad()
 
-        outputs = model(imgs)
-        loss = criterion(outputs, labels)
+# ============================================================
+# 8. EPOCH RUNNER AND METRICS
+# ============================================================
+def run_epoch(model, loader, criterion, device, optimizer=None):
+    is_training = optimizer is not None
+    model.train() if is_training else model.eval()
 
-        if is_train:
+    total_loss = 0.0
+    all_labels, all_predictions, all_probabilities = [], [], []
+
+    for batch in loader:
+        images = batch["image"].to(device, non_blocking=True)
+        labels = batch["label"].to(device, dtype=torch.long, non_blocking=True)
+
+        if is_training:
+            optimizer.zero_grad(set_to_none=True)
+            outputs = model(images)
+            loss = criterion(outputs, labels)
             loss.backward()
             optimizer.step()
+        else:
+            with torch.no_grad():
+                outputs = model(images)
+                loss = criterion(outputs, labels)
 
-        running_loss += loss.item() * imgs.size(0)
-        probs = torch.softmax(outputs, dim=1).detach().cpu().numpy()
-        preds = outputs.argmax(dim=1).detach().cpu().numpy()
+        probabilities = torch.softmax(outputs, dim=1)
+        predictions = torch.argmax(probabilities, dim=1)
 
-        all_probs.extend(probs)
-        all_preds.extend(preds)
-        all_labels.extend(labels.cpu().numpy())
+        total_loss += loss.item() * images.size(0)
+        all_labels.extend(labels.detach().cpu().numpy())
+        all_predictions.extend(predictions.detach().cpu().numpy())
+        all_probabilities.extend(probabilities.detach().cpu().numpy())
 
-    epoch_loss = running_loss / len(loader.dataset)
-    acc = accuracy_score(all_labels, all_preds)
-    precision, recall, f1, _ = precision_recall_fscore_support(
-        all_labels, all_preds, average="macro", zero_division=0
-    )
+    y_true = np.asarray(all_labels)
+    y_pred = np.asarray(all_predictions)
+    y_prob = np.asarray(all_probabilities)
+
+    average_loss = total_loss / max(len(loader.dataset), 1)
     try:
-        auc = roc_auc_score(all_labels, all_probs, multi_class="ovr", average="macro")
+        auc = roc_auc_score(
+            y_true,
+            y_prob,
+            labels=list(range(len(CLASS_NAMES))),
+            multi_class="ovr",
+            average="macro",
+        )
     except ValueError:
         auc = float("nan")
 
-    return {"loss": epoch_loss, "acc": acc, "precision": precision,
-            "recall": recall, "f1": f1, "auc": auc}
+    return {
+        "loss": float(average_loss),
+        "acc": float(accuracy_score(y_true, y_pred)),
+        "precision": float(precision_score(y_true, y_pred, average="macro", zero_division=0)),
+        "recall": float(recall_score(y_true, y_pred, average="macro", zero_division=0)),
+        "f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
+        "auc": float(auc),
+    }
 
 
-def main():
-    if not CONFIG["data_root"]:
-        raise ValueError(
-            "DATA_ROOT is empty. Fill in the '>>> ADD YOUR DATASET HERE <<<' "
-            "block near the top of this file before running."
+# ============================================================
+# 9. TRAINING LOOP AND CHECKPOINT
+# ============================================================
+history = []
+best_val_f1 = -1.0
+best_model_path = OUTPUT_DIR / "best_model.pt"
+
+print("\n" + "=" * 70)
+print("STARTING TRAINING")
+print("=" * 70)
+
+for epoch in range(1, CONFIG["epochs"] + 1):
+    print(f"\nEpoch {epoch}/{CONFIG['epochs']}")
+
+    train_metrics = run_epoch(
+        model, train_loader, criterion, DEVICE, optimizer=optimizer
+    )
+    val_metrics = run_epoch(
+        model, val_loader, criterion, DEVICE, optimizer=None
+    )
+    scheduler.step()
+    current_lr = optimizer.param_groups[0]["lr"]
+
+    history.append({
+        "epoch": epoch,
+        "train": train_metrics,
+        "val": val_metrics,
+        "learning_rate": current_lr,
+    })
+
+    for split_name, metrics in (("Train", train_metrics), ("Validation", val_metrics)):
+        print(
+            f"{split_name}: loss={metrics['loss']:.4f}, "
+            f"accuracy={metrics['acc']:.4f}, "
+            f"precision={metrics['precision']:.4f}, "
+            f"recall={metrics['recall']:.4f}, "
+            f"F1={metrics['f1']:.4f}, AUC={metrics['auc']:.4f}"
         )
+    print(f"Learning rate: {current_lr:.8f}")
 
-    print(f"Device: {CONFIG['device']}")
-    if CONFIG["device"] == "cuda":
-        print(f"GPU: {torch.cuda.get_device_name(0)}")
+    if val_metrics["f1"] > best_val_f1:
+        best_val_f1 = val_metrics["f1"]
+        torch.save({
+            "epoch": epoch,
+            "model_state_dict": model.state_dict(),
+            "optimizer_state_dict": optimizer.state_dict(),
+            "val_f1": best_val_f1,
+            "class_names": CLASS_NAMES,
+            "img_size": CONFIG["img_size"],
+            "architecture": "MONAI DenseNet121",
+        }, best_model_path)
+        print(f"*** Best model saved: {best_model_path} ***")
 
-    print("Scanning dataset...")
-    all_data = build_data_list(CONFIG["data_root"], CONFIG["max_samples_per_class"])
-    labels = [d["label"] for d in all_data]
+with open(OUTPUT_DIR / "history.json", "w", encoding="utf-8") as f:
+    json.dump(history, f, indent=4)
 
-    train_data, temp_data, train_labels, temp_labels = train_test_split(
-        all_data, labels, test_size=CONFIG["val_split"] + CONFIG["test_split"],
-        stratify=labels, random_state=CONFIG["seed"]
-    )
-    relative_test = CONFIG["test_split"] / (CONFIG["val_split"] + CONFIG["test_split"])
-    val_data, test_data = train_test_split(
-        temp_data, test_size=relative_test, stratify=temp_labels, random_state=CONFIG["seed"]
-    )
 
-    train_ds = MonaiDataset(train_data, transform=train_transforms)
-    val_ds = MonaiDataset(val_data, transform=eval_transforms)
-    test_ds = MonaiDataset(test_data, transform=eval_transforms)
+# ============================================================
+# 10. TRAINING GRAPHS
+# ============================================================
+def save_training_graphs(history, output_dir):
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    epochs = [item["epoch"] for item in history]
 
-    train_loader = DataLoader(train_ds, batch_size=CONFIG["batch_size"], shuffle=True,
-                               num_workers=CONFIG["num_workers"], pin_memory=True)
-    val_loader = DataLoader(val_ds, batch_size=CONFIG["batch_size"], shuffle=False,
-                             num_workers=CONFIG["num_workers"], pin_memory=True)
-    test_loader = DataLoader(test_ds, batch_size=CONFIG["batch_size"], shuffle=False,
-                              num_workers=CONFIG["num_workers"], pin_memory=True)
+    for metric, title, filename in [
+        ("acc", "Training and Validation Accuracy", "mammography_accuracy.png"),
+        ("loss", "Training and Validation Loss", "mammography_loss.png"),
+        ("f1", "Training and Validation F1 Score", "mammography_f1.png"),
+        ("auc", "Training and Validation AUC", "mammography_auc.png"),
+    ]:
+        plt.figure(figsize=(8, 5))
+        plt.plot(epochs, [item["train"][metric] for item in history], marker="o", label="Training")
+        plt.plot(epochs, [item["val"][metric] for item in history], marker="o", label="Validation")
+        plt.xlabel("Epoch")
+        plt.ylabel(metric.upper() if metric != "acc" else "Accuracy")
+        plt.title(f"Mammography {title}")
+        plt.legend()
+        plt.grid(True)
+        plt.tight_layout()
+        plt.savefig(output_dir / filename, dpi=300)
+        plt.close()
+        print(f"Saved graph: {output_dir / filename}")
 
-    print(f"Train: {len(train_ds)} | Val: {len(val_ds)} | Test: {len(test_ds)}")
 
-    model = build_model(num_classes=len(CLASS_NAMES)).to(CONFIG["device"])
-    criterion = nn.CrossEntropyLoss()
-    optimizer = optim.AdamW(model.parameters(), lr=CONFIG["lr"], weight_decay=CONFIG["weight_decay"])
-    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=CONFIG["epochs"])
+save_training_graphs(history, OUTPUT_DIR)
 
-    best_f1 = 0.0
-    best_state = None
-    history = []
 
-    for epoch in range(1, CONFIG["epochs"] + 1):
-        t0 = time.time()
-        train_metrics = run_epoch(model, train_loader, criterion, optimizer)
-        val_metrics = run_epoch(model, val_loader, criterion, optimizer=None)
-        scheduler.step()
-        elapsed = time.time() - t0
+# ============================================================
+# 11. LOAD BEST CHECKPOINT
+# ============================================================
+print("\nLoading best model...")
+checkpoint = torch.load(best_model_path, map_location=DEVICE, weights_only=True)
+model.load_state_dict(checkpoint["model_state_dict"])
+model.to(DEVICE)
+model.eval()
 
-        print(f"Epoch {epoch:02d}/{CONFIG['epochs']} | "
-              f"train_loss {train_metrics['loss']:.4f} acc {train_metrics['acc']:.4f} | "
-              f"val_loss {val_metrics['loss']:.4f} acc {val_metrics['acc']:.4f} "
-              f"f1 {val_metrics['f1']:.4f} auc {val_metrics['auc']:.4f} | {elapsed:.1f}s")
+print(f"Best epoch: {checkpoint['epoch']}")
+print(f"Best validation F1: {checkpoint['val_f1']:.4f}")
 
-        history.append({"epoch": epoch, "train": train_metrics, "val": val_metrics})
 
-        if val_metrics["f1"] > best_f1:
-            best_f1 = val_metrics["f1"]
-            best_state = copy.deepcopy(model.state_dict())
-            torch.save(best_state, os.path.join(CONFIG["checkpoint_dir"], "best_model.pt"))
+# ============================================================
+# 12. FINAL TEST EVALUATION
+# ============================================================
+test_metrics = run_epoch(model, test_loader, criterion, DEVICE)
+print("\n" + "=" * 70)
+print("FINAL TEST EVALUATION")
+print("=" * 70)
+for name, value in test_metrics.items():
+    print(f"{name}: {value:.4f}")
 
-    with open(os.path.join(CONFIG["checkpoint_dir"], "history.json"), "w") as f:
-        json.dump(history, f, indent=2)
+with open(OUTPUT_DIR / "mammography_test_metrics.json", "w", encoding="utf-8") as f:
+    json.dump(test_metrics, f, indent=4)
 
-    model.load_state_dict(best_state)
-    test_metrics = run_epoch(model, test_loader, criterion, optimizer=None)
-    print("\n=== Final Test Metrics (best val checkpoint) ===")
-    for k, v in test_metrics.items():
-        print(f"{k:>10}: {v:.4f}")
 
+def get_test_predictions(model, loader, device):
     model.eval()
-    dummy_input = torch.randn(1, 3, CONFIG["img_size"], CONFIG["img_size"]).to(CONFIG["device"])
-    torch.onnx.export(
-        model, dummy_input, CONFIG["onnx_export_path"],
-        input_names=["input"], output_names=["logits"],
-        dynamic_axes={"input": {0: "batch"}, "logits": {0: "batch"}},
-        opset_version=13,
-    )
-    onnx_size_mb = os.path.getsize(CONFIG["onnx_export_path"]) / (1024 * 1024)
-    print(f"\nONNX model exported to {CONFIG['onnx_export_path']} ({onnx_size_mb:.2f} MB)")
-    print("Next: convert ONNX -> TensorRT engine (trtexec --onnx=... --fp16) for Jetson Orin Nano.")
+    all_labels, all_predictions, all_probabilities = [], [], []
+    with torch.no_grad():
+        for batch in loader:
+            images = batch["image"].to(device, non_blocking=True)
+            labels = batch["label"].to(device, dtype=torch.long, non_blocking=True)
+            outputs = model(images)
+            probabilities = torch.softmax(outputs, dim=1)
+            predictions = torch.argmax(probabilities, dim=1)
+            all_labels.extend(labels.cpu().numpy())
+            all_predictions.extend(predictions.cpu().numpy())
+            all_probabilities.extend(probabilities.cpu().numpy())
+    return np.asarray(all_labels), np.asarray(all_predictions), np.asarray(all_probabilities)
 
 
-if __name__ == "__main__":
-    main()
+test_labels, test_predictions, test_probabilities = get_test_predictions(
+    model, test_loader, DEVICE
+)
 
 
-"""
-================================================================================
-SAMPLE / PROBABLE OUTPUT  (illustrative — real numbers depend on your data)
-================================================================================
-Device: cpu
-Scanning dataset...
-  benign: 20 images
-  malignant: 20 images
-  normal: 20 images
-Train: 42 | Val: 9 | Test: 9
+# ============================================================
+# 13. CONFUSION MATRIX AND CLASSIFICATION REPORT
+# ============================================================
+cm = confusion_matrix(
+    test_labels,
+    test_predictions,
+    labels=list(range(len(CLASS_NAMES))),
+)
+print("\nConfusion matrix (rows=true, columns=predicted):")
+print(cm)
 
-Epoch 01/2 | train_loss 1.0821 acc 0.4286 | val_loss 1.0512 acc 0.4444 f1 0.3981 auc 0.5920 | 12.4s
-Epoch 02/2 | train_loss 0.9247 acc 0.5714 | val_loss 0.9884 acc 0.5556 f1 0.5312 auc 0.6540 | 11.9s
+disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=CLASS_NAMES)
+fig, ax = plt.subplots(figsize=(8, 7))
+disp.plot(ax=ax, cmap="Blues", values_format="d")
+plt.title("Mammography Test Confusion Matrix")
+plt.tight_layout()
+plt.savefig(OUTPUT_DIR / "mammography_confusion_matrix.png", dpi=300, bbox_inches="tight")
+plt.close()
 
-=== Final Test Metrics (best val checkpoint) ===
-      loss: 0.9765
-       acc: 0.5556
- precision: 0.5417
-    recall: 0.5556
-        f1: 0.5312
-       auc: 0.6472
+report = classification_report(
+    test_labels,
+    test_predictions,
+    labels=list(range(len(CLASS_NAMES))),
+    target_names=CLASS_NAMES,
+    digits=4,
+    zero_division=0,
+)
+print("\nClassification report:")
+print(report)
 
-ONNX model exported to ./checkpoints/mammography_densenet121.onnx (27.14 MB)
-Next: convert ONNX -> TensorRT engine (trtexec --onnx=... --fp16) for Jetson Orin Nano.
+with open(OUTPUT_DIR / "mammography_classification_report.txt", "w", encoding="utf-8") as f:
+    f.write(report)
 
-NOTE: This is QUICK_TEST_MODE output (2 epochs, 20 images/class) — it's only
-meant to confirm the pipeline runs end-to-end. Numbers are close to random
-guessing (33% for 3 classes) because there isn't enough data/epochs to learn
-anything yet. Once on the RTX 4070, set QUICK_TEST_MODE = False to train on
-the full dataset for 25 epochs — expect accuracy/AUC to climb well above this.
-================================================================================
-"""
+np.savez(
+    OUTPUT_DIR / "mammography_test_predictions.npz",
+    true_labels=test_labels,
+    predictions=test_predictions,
+    probabilities=test_probabilities,
+)
+
+per_class_results = {}
+for class_index, class_name in enumerate(CLASS_NAMES):
+    mask = test_labels == class_index
+    count = int(mask.sum())
+    per_class_results[class_name] = {
+        "test_samples": count,
+        "accuracy": float(np.mean(test_predictions[mask] == class_index)) if count else 0.0,
+    }
+
+with open(OUTPUT_DIR / "mammography_per_class_results.json", "w", encoding="utf-8") as f:
+    json.dump(per_class_results, f, indent=4)
+
+
+# ============================================================
+# 14. EXPORT BEST MODEL TO ONNX
+# ============================================================
+print("\nExporting best model to ONNX...")
+onnx_path = Path(CONFIG["onnx_export_path"])
+onnx_path.parent.mkdir(parents=True, exist_ok=True)
+
+dummy_input = torch.randn(
+    1, 3, CONFIG["img_size"], CONFIG["img_size"], device=DEVICE
+)
+model.eval()
+
+torch.onnx.export(
+    model,
+    dummy_input,
+    str(onnx_path),
+    input_names=["input"],
+    output_names=["output"],
+    dynamic_axes={"input": {0: "batch"}, "output": {0: "batch"}},
+    opset_version=17,
+)
+
+print(f"ONNX model saved to: {onnx_path}")
+
+
+# ============================================================
+# 15. SUMMARY
+# ============================================================
+print("\n" + "=" * 70)
+print("MAMMOGRAPHY TRAINING COMPLETED")
+print("=" * 70)
+print(f"Total images: {len(all_data)}")
+print(f"Training: {len(train_data)} | Validation: {len(val_data)} | Testing: {len(test_data)}")
+print(f"Best validation F1: {best_val_f1:.4f}")
+print(f"Test accuracy: {test_metrics['acc']:.4f}")
+print(f"Test macro F1: {test_metrics['f1']:.4f}")
+print("\nGenerated files:")
+for filename in [
+    "best_model.pt",
+    "history.json",
+    "mammography_data_split.json",
+    "mammography_accuracy.png",
+    "mammography_loss.png",
+    "mammography_f1.png",
+    "mammography_auc.png",
+    "mammography_confusion_matrix.png",
+    "mammography_classification_report.txt",
+    "mammography_test_metrics.json",
+    "mammography_test_predictions.npz",
+    "mammography_per_class_results.json",
+]:
+    print(f"  - {OUTPUT_DIR / filename}")
+print(f"  - {onnx_path}")
+print("=" * 70)
