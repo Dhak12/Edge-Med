@@ -1,6 +1,5 @@
 
-import { useEffect, useState } from "react";
-import Login from "./login.jsx";
+import { useState } from "react";
 import {
   Activity,
   Upload,
@@ -17,100 +16,30 @@ import {
 } from "lucide-react";
 import "./index.css";
 
-const API_BASE = "http://127.0.0.1:8000";
-
 const modalities = [
-  {
-    name: "Mammography",
-    detail: "Breast X-ray imaging",
-    icon: FileImage,
-  },
-  {
-    name: "MRI",
-    detail: "Magnetic resonance imaging",
-    icon: ScanSearch,
-  },
-  {
-    name: "Ultrasound",
-    detail: "Ultrasound scan",
-    icon: Activity,
-  },
-  {
-    name: "Histopathology",
-    detail: "Tissue microscopy",
-    icon: Microscope,
-  },
+  { name: "Mammography", detail: "Breast X-ray imaging", icon: FileImage },
+  { name: "MRI", detail: "Magnetic resonance imaging", icon: ScanSearch },
+  { name: "Ultrasound", detail: "Ultrasound scan", icon: Activity },
+  { name: "Histopathology", detail: "Tissue microscopy", icon: Microscope },
 ];
 
-function MainApp({ onLogout }) {
+export default function App() {
   const [modality, setModality] = useState("Mammography");
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [message, setMessage] = useState("");
   const [result, setResult] = useState(null);
-  const [apiConnected, setApiConnected] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [modelStatuses, setModelStatuses] = useState([]);
-
-  // Check backend connectivity and retrieve model status.
-  useEffect(() => {
-    let cancelled = false;
-
-    async function checkBackend() {
-      try {
-        const response = await fetch(`${API_BASE}/models/status`);
-
-        if (!response.ok) {
-          throw new Error(`Backend returned ${response.status}`);
-        }
-
-        const data = await response.json();
-
-        if (!cancelled) {
-          setModelStatuses(
-            Array.isArray(data.models)
-              ? data.models
-              : data.models && typeof data.models === "object"
-                ? Object.entries(data.models).map(([name, value]) => ({
-                    name,
-                    ...(typeof value === "object" && value !== null
-                      ? value
-                      : { status: value }),
-                  }))
-                : []
-          );
-
-          setApiConnected(true);
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setApiConnected(false);
-          console.error("Backend connection failed:", error);
-        }
-      }
-    }
-
-    checkBackend();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   function handleFile(event) {
     const selected = event.target.files?.[0];
-
     if (!selected) return;
 
     if (!selected.type.startsWith("image/")) {
       setMessage("Please select a valid image file.");
-      event.target.value = "";
       return;
     }
 
-    if (preview) {
-      URL.revokeObjectURL(preview);
-    }
+    if (preview) URL.revokeObjectURL(preview);
 
     setFile(selected);
     setPreview(URL.createObjectURL(selected));
@@ -118,101 +47,46 @@ function MainApp({ onLogout }) {
     setResult(null);
   }
 
-  function handleRemoveFile() {
-    if (preview) {
-      URL.revokeObjectURL(preview);
-    }
-
-    setFile(null);
-    setPreview("");
-    setResult(null);
-    setMessage("");
-
-    const input = document.getElementById("medical-image-input");
-    if (input) input.value = "";
-  }
-
   async function handleAnalyze() {
     if (!file) {
-      setMessage("Please upload an image before continuing.");
+      setMessage("Please upload an image first.");
       return;
     }
 
-    setLoading(true);
+    setMessage("Analyzing image...");
     setResult(null);
-    setMessage("Sending image to the EdgeMed backend...");
 
     try {
       const formData = new FormData();
-
-      // These field names must match the existing FastAPI endpoint.
       formData.append("modality", modality.toLowerCase());
       formData.append("file", file);
 
-      const response = await fetch(`${API_BASE}/predict`, {
-        method: "POST",
-        body: formData,
-      });
+      const response = await fetch(
+        "http://127.0.0.1:8000/predict",
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
 
-      const data = await response.json().catch(() => ({}));
+      const data = await response.json();
 
       if (!response.ok) {
         throw new Error(
-          typeof data.detail === "string"
-            ? data.detail
-            : `Prediction failed with HTTP ${response.status}.`
+          data.detail || "Prediction failed. Please try again."
         );
       }
 
       setResult(data);
-      setApiConnected(true);
-      setMessage("Prediction received successfully from the backend.");
+      setMessage("Analysis completed successfully.");
     } catch (error) {
-      setResult(null);
-
+      console.error("EdgeMed prediction error:", error);
       setMessage(
         error.message ||
-          "Unable to connect to the backend. Check that the server is running."
+          "Could not connect to the backend. Check that FastAPI is running."
       );
-
-      console.error("Prediction request failed:", error);
-    } finally {
-      setLoading(false);
-
-      document
-        .getElementById("results")
-        ?.scrollIntoView({ behavior: "smooth" });
     }
   }
-
-  const selectedModelStatus = modelStatuses.find((model) => {
-    const modelName = String(
-      model.modality ?? model.name ?? model.display_name ?? ""
-    ).toLowerCase();
-
-    return (
-      modelName === modality.toLowerCase() ||
-      modelName.includes(modality.toLowerCase())
-    );
-  });
-
-  const modelReady =
-    selectedModelStatus?.ready ??
-    selectedModelStatus?.available ??
-    selectedModelStatus?.loaded;
-
-  const confidence =
-    result?.confidence != null &&
-    Number.isFinite(Number(result.confidence))
-      ? Number(result.confidence)
-      : null;
-
-  const confidenceDisplay =
-    confidence === null
-      ? "—"
-      : confidence >= 0 && confidence <= 1
-        ? `${(confidence * 100).toFixed(1)}%`
-        : String(confidence);
 
   return (
     <div className="app">
@@ -221,7 +95,6 @@ function MainApp({ onLogout }) {
           <span className="brand-icon">
             <HeartPulse size={25} />
           </span>
-
           <span>
             Edge<span className="brand-accent">Med</span>
             <small>AI-POWERED BREAST IMAGING</small>
@@ -231,116 +104,85 @@ function MainApp({ onLogout }) {
         <nav>
           <a href="#analyze">Analyze</a>
           <a href="#results">Results</a>
+          <a href="#breast-health">Awareness</a>
           <a href="#about">About</a>
         </nav>
 
-        <div className="nav-right">
-          <span className="status">
-            <span />
-            {apiConnected ? "Backend connected" : "Backend offline"}
-          </span>
-
-          <button className="logout-btn" onClick={onLogout}>
-            Logout
-          </button>
-        </div>
+        <span className="status">
+          <span /> Research prototype
+        </span>
       </header>
 
-      <main id="home">
-        
-<section className="hero hero-redesign">
-  <div className="hero-copy">
-    <div className="eyebrow">
-      <span /> MULTIMODAL AI · EDGE INFERENCE
-    </div>
+      <main id="home">        
+        <section className="hero">
+          <div className="hero-copy">
+            <div className="eyebrow">
+              <span className="live-dot" />
+              MULTIMODAL AI · EDGE INFERENCE
+            </div>
 
-    <h1>
-      Breast imaging.
-      <br />
-      <span>Smarter insights.</span>
-    </h1>
+            <h1>
+              Breast imaging.
+              <br />
+              <span>Smarter insights.</span>
+            </h1>
 
-    <p>
-      An AI-assisted research interface for breast image analysis,
-      designed to explore multimodal imaging with privacy-conscious,
-      edge-based inference.
-    </p>
+            <p>
+              An AI-assisted research interface for breast image analysis,
+              designed to explore multimodal imaging with privacy-conscious,
+              edge-based inference.
+            </p>
 
-    <a className="primary-link" href="#analyze">
-      Explore image analysis <ArrowRight size={18} />
-    </a>
+            <a className="primary-link" href="#analyze">
+              Explore image analysis <span>→</span>
+            </a>
 
-    <div className="trust-row">
-      <span>
-        <ShieldCheck size={17} /> Privacy-conscious design
-      </span>
-      <span>
-        <Brain size={17} /> AI research prototype
-      </span>
-    </div>
-  </div>
+            <div className="trust-row">
+              <span>♧ Privacy-conscious design</span>
+              <span>♧ AI research prototype</span>
+            </div>
+          </div>
 
-  <div className="hero-art hero-art-redesign">
-    <div className="hero-glow" />
+          <div className="hero-art" aria-label="Illustration of AI breast imaging analysis">
+            <div className="art-circle circle-one" />
+            <div className="art-circle circle-two" />
 
-    <div className="hero-scan-card">
-      <div className="hero-scan-heading">
-        <span>MAMMOGRAPHY</span>
-        <span className="hero-ai-tag">AI</span>
-      </div>
+            <div className="scan-card">
+              <div className="scan-top">
+                <span>MAMMOGRAPHY</span>
+                <span>AI</span>
+              </div>
 
-      <div className="hero-scan-image">
-        <div className="scan-crosshair">
-          <span />
-        </div>
-        <div className="scan-corner corner-tl" />
-        <div className="scan-corner corner-tr" />
-        <div className="scan-corner corner-bl" />
-        <div className="scan-corner corner-br" />
-      </div>
-    </div>
+              <div className="scan-visual">
+                <div className="scan-ring">
+                  <div className="scan-core" />
+                </div>
+                <span className="scan-dot dot-one" />
+                <span className="scan-dot dot-two" />
+              </div>
 
-    <div className="hero-analysis-card">
-      <div className="analysis-heading">
-        <span>AI ANALYSIS</span>
-        <Activity size={17} />
-      </div>
+              <div className="scan-bottom">
+                <span>IMAGE INPUT</span>
+                <span>SCAN PREVIEW</span>
+              </div>
+            </div>
 
-      <div className="analysis-orb">
-        <span />
-      </div>
-
-      <strong className="analysis-label">Imaging workflow</strong>
-
-      <div className="analysis-steps">
-        <span><i /> Image preprocessing</span>
-        <span><i /> Feature extraction</span>
-        <span><i /> Model inference</span>
-        <span><i /> Results generation</span>
-      </div>
-    </div>
-
-    <div className="hero-thumbnail-stack">
-      <div className="hero-thumbnail"><ScanSearch size={26} /></div>
-      <div className="hero-thumbnail"><Activity size={26} /></div>
-      <div className="hero-thumbnail"><Brain size={26} /></div>
-    </div>
-
-    <div className="floating-label hero-workflow-label">
-      <CheckCircle2 size={17} /> Multimodal workflow
-    </div>
-  </div>
-</section>
-
+            <div className="floating-label">
+              <span className="live-dot" />
+              Multimodal workflow
+            </div>
+          </div>
+        </section>
 
         <section className="section" id="analyze">
           <div className="section-heading">
             <div>
               <div className="eyebrow">01 / IMAGE INPUT</div>
               <h2>Start your analysis</h2>
-              <p>Upload a sample image and choose its imaging modality.</p>
+              <p>
+                Upload a sample image and choose its imaging modality.
+              </p>
             </div>
-
             <span className="step-pill">STEP 1 OF 2</span>
           </div>
 
@@ -361,7 +203,6 @@ function MainApp({ onLogout }) {
                     <span className="upload-icon">
                       <ImageIcon size={29} />
                     </span>
-
                     <strong>Drop your image here</strong>
                     <span>or click to browse files</span>
                     <small>PNG, JPG, JPEG · Image files only</small>
@@ -369,7 +210,6 @@ function MainApp({ onLogout }) {
                 )}
 
                 <input
-                  id="medical-image-input"
                   type="file"
                   accept="image/*"
                   onChange={handleFile}
@@ -380,8 +220,15 @@ function MainApp({ onLogout }) {
                 <div className="file-info">
                   <CheckCircle2 size={16} />
                   <span>{file.name}</span>
-
-                  <button type="button" onClick={handleRemoveFile}>
+                  <button
+                    onClick={() => {
+                      if (preview) URL.revokeObjectURL(preview);
+                      setFile(null);
+                      setPreview("");
+                      setResult(null);
+                      setMessage("");
+                    }}
+                  >
                     Remove
                   </button>
                 </div>
@@ -407,24 +254,17 @@ function MainApp({ onLogout }) {
               <div className="modality-grid">
                 {modalities.map(({ name, detail, icon: Icon }) => (
                   <button
-                    type="button"
                     key={name}
                     className={`modality-card ${
                       modality === name ? "selected" : ""
                     }`}
-                    onClick={() => {
-                      setModality(name);
-                      setResult(null);
-                      setMessage("");
-                    }}
+                    onClick={() => setModality(name)}
                   >
                     <span className="modality-icon">
                       <Icon size={22} />
                     </span>
-
                     <span className="modality-name">{name}</span>
                     <span className="modality-detail">{detail}</span>
-
                     <span className="selection-mark">
                       {modality === name ? "✓" : "+"}
                     </span>
@@ -438,17 +278,14 @@ function MainApp({ onLogout }) {
               </div>
 
               <button
-                type="button"
                 className="analyze-button"
                 onClick={handleAnalyze}
-                disabled={loading}
               >
-                {loading ? "Analyzing..." : "Analyze image"}
-                {!loading && <ArrowRight size={18} />}
+                Analyze image <ArrowRight size={18} />
               </button>
 
               {message && (
-                <p className="feedback" role="status" aria-live="polite">
+                <p className="feedback" role="status">
                   {message}
                 </p>
               )}
@@ -456,97 +293,233 @@ function MainApp({ onLogout }) {
           </div>
         </section>
 
+        <section className="results-section" id="results">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">02 / MODEL OUTPUT</div>
+              <h2>Analysis overview</h2>
+              <p>
+                {result
+                  ? `Prediction generated by the ${result.modality} model.`
+                  : "Upload an image and analyze it to see the model output."}
+              </p>
+            </div>
+
+            <span className="step-pill muted-pill">
+              {result ? "ANALYSIS COMPLETE" : "AWAITING MODEL"}
+            </span>
+          </div>
+
+          <div className="result-banner">
+            <div className="result-icon">
+              <Brain size={25} />
+            </div>
+
+            <div>
+              <strong>
+                {result
+                  ? `Prediction: ${result.predicted_class}`
+                  : "Prediction not available yet"}
+              </strong>
+              <p>
+                {result
+                  ? "This is an AI model output for research purposes, not a medical diagnosis."
+                  : "A prediction will appear here after a successful backend response."}
+              </p>
+            </div>
+
+            {result ? (
+              <CheckCircle2 size={22} />
+            ) : (
+              <AlertCircle size={22} />
+            )}
+          </div>
+
+          <div className="metrics-grid">
+            <div className="metric-card">
+              <span>IMAGE PREDICTION</span>
+              <strong>{result ? result.predicted_class : "—"}</strong>
+              <small>
+                {result
+                  ? `Selected modality: ${
+                      result.display_name || result.modality
+                    }`
+                  : "Awaiting model response"}
+              </small>
+            </div>
+
+            <div className="metric-card">
+              <span>CONFIDENCE SCORE</span>
+              <strong>
+                {result &&
+                Number.isFinite(Number(result.confidence))
+                  ? `${(Number(result.confidence) * 100).toFixed(2)}%`
+                  : "—"}
+              </strong>
+              <small>
+                Model softmax score; not a validated medical probability
+              </small>
+            </div>
+          </div>
+
+          {result?.heatmap && (
+            <div className="chart-panel">
+              <div className="chart-title">
+                <div>
+                  <h3>Model attention (Grad-CAM)</h3>
+                  <p>Regions highlighted by the model explanation</p>
+                </div>
+              </div>
+
+              <img
+                src={`data:image/png;base64,${result.heatmap}`}
+                alt="Grad-CAM heatmap"
+                style={{ width: "100%", borderRadius: 12 }}
+              />
+            </div>
+          )}
+        </section>
         
-<section className="results-section" id="results">
-  <div className="section-heading">
-    <div>
-      <div className="eyebrow">02 / MODEL OUTPUT</div>
-      <h2>Analysis Results</h2>
-      <p>Image prediction and model evaluation.</p>
-    </div>
+        <section className="section breast-health-section" id="breast-health">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">03 / BREAST HEALTH</div>
+              <h2>Awareness, detection & prevention</h2>
+              <p>
+                Understanding breast health can encourage timely medical
+                attention and informed healthcare decisions.
+              </p>
+            </div>
+            <span className="step-pill">HEALTH AWARENESS</span>
+          </div>
 
-    <span className="step-pill muted-pill">
-      {loading
-        ? "ANALYZING"
-        : result
-          ? "RESULT RECEIVED"
-          : apiConnected
-            ? "AWAITING MODEL"
-            : "API OFFLINE"}
-    </span>
-  </div>
+          <div className="workspace">
+            <div className="upload-panel">
+              <div className="panel-title">
+                <ScanSearch size={19} /> Early detection
+              </div>
+              <p>
+                Early detection can improve the chances of successful treatment.
+                Be aware of changes in breast size or shape, a new lump, skin
+                changes, nipple changes, or unusual discharge. Screening
+                recommendations depend on age, personal risk, and medical history.
+                Consult a qualified healthcare professional about appropriate
+                screening and any new or persistent changes.
+              </p>
+            </div>
 
-  <div className="result-banner">
-    <div className="result-icon">
-      {result ? (
-        <CheckCircle2 size={22} />
-      ) : (
-        <Brain size={22} />
-      )}
-    </div>
+            <div className="modality-panel">
+              <div className="panel-title">
+                <ShieldCheck size={19} /> Risk reduction & precautions
+              </div>
+              <p>
+                Not all breast cancers can be prevented, but healthy habits may
+                help reduce risk. Stay physically active, maintain balanced
+                eating habits, avoid tobacco, limit alcohol exposure, and discuss
+                personal or family history with a healthcare professional.
+                Attend recommended screenings and seek medical advice rather
+                than relying on self-examination or AI predictions alone.
+              </p>
+            </div>
+          </div>
 
-    <div>
-      <strong>
-        {loading
-          ? "Analyzing image..."
-          : result
-            ? "Image prediction received"
-            : "Image Prediction"}
-      </strong>
-      <p>
-        {result
-          ? `Predicted class: ${result.predicted_class ?? "Not reported"}. This research output is not a medical diagnosis.`
-          : "Awaiting model connection. The predicted class for the uploaded image will appear here once the backend is available."}
-      </p>
-    </div>
-  </div>
+          <p className="chart-note">
+            Important: EdgeMed is a research prototype, not a diagnostic tool.
+            It cannot confirm or rule out breast cancer. Screening and diagnosis
+            should be guided by qualified healthcare professionals.
+          </p>
+        </section>
+        
+        <section className="section" id="ai-workflow">
+          <div className="section-heading">
+            <div>
+              <div className="eyebrow">04 / AI WORKFLOW</div>
+              <h2>From image to insights</h2>
+              <p>
+                Explore how EdgeMed processes an image and generates
+                a model prediction.
+              </p>
+            </div>
+            <span className="step-pill">MODEL PIPELINE</span>
+          </div>
 
-  <div className="metrics-grid">
-    <div className="metric-card">
-      <span>MODEL ACCURACY</span>
-      <strong>—</strong>
-      <small>Actual model accuracy will appear here.</small>
-    </div>
+          <div className="workflow-grid">
+            <div className="workflow-card">
+              <span className="workflow-number">01</span>
+              <div className="workflow-icon">
+                <Upload size={25} />
+              </div>
+              <h3>Image upload</h3>
+              <p>
+                The user uploads a supported breast imaging sample
+                through the EdgeMed interface.
+              </p>
+            </div>
 
-    <div className="metric-card">
-      <span>TEST IMAGES</span>
-      <strong>—</strong>
-      <small>Number of images evaluated by the model.</small>
-    </div>
-  </div>
+            <div className="workflow-card">
+              <span className="workflow-number">02</span>
+              <div className="workflow-icon">
+                <ScanSearch size={25} />
+              </div>
+              <h3>Modality selection</h3>
+              <p>
+                The user selects mammography, MRI, ultrasound,
+                or histopathology to choose the corresponding model.
+              </p>
+            </div>
 
-  <div className="chart-panel">
-    <div className="chart-title">
-      <div>
-        <h3>Confusion Matrix</h3>
-        <p>Compare the actual and predicted classes across the model evaluation dataset.</p>
-      </div>
-    </div>
+            <div className="workflow-card">
+              <span className="workflow-number">03</span>
+              <div className="workflow-icon">
+                <Activity size={25} />
+              </div>
+              <h3>Image preprocessing</h3>
+              <p>
+                The backend prepares the image for inference.
+                Resizing, normalization, and other preprocessing
+                depend on the selected model.
+              </p>
+            </div>
 
-    <div className="results-matrix-placeholder">
-      <div className="placeholder-bars" aria-hidden="true">
-        <span />
-        <span />
-        <span />
-      </div>
-      <strong>Confusion matrix will appear here</strong>
-      <small>Waiting for actual evaluation results.</small>
-    </div>
-  </div>
+            <div className="workflow-card">
+              <span className="workflow-number">04</span>
+              <div className="workflow-icon">
+                <Brain size={25} />
+              </div>
+              <h3>Model inference</h3>
+              <p>
+                The selected trained deep-learning model analyzes
+                the processed image and predicts a class.
+              </p>
+            </div>
 
-  <p className="chart-note">
-    EdgeMed is a research prototype and is not a substitute for professional
-    medical assessment. Prediction requires an available, trained backend model.
-  </p>
-</section>
+            <div className="workflow-card">
+              <span className="workflow-number">05</span>
+              <div className="workflow-icon">
+                <CheckCircle2 size={25} />
+              </div>
+              <h3>Prediction output</h3>
+              <p>
+                The interface displays the predicted class and
+                model confidence score for research purposes.
+              </p>
+            </div>
+          </div>
 
+          <div className="workflow-note">
+            <ShieldCheck size={20} />
+            <p>
+              EdgeMed is a research prototype. Its predictions are
+              not a medical diagnosis and require appropriate
+              clinical assessment.
+            </p>
+          </div>
+        </section>
 
         <section className="about-strip" id="about">
           <ShieldCheck size={24} />
-
           <div>
             <strong>Built for responsible AI research</strong>
-
             <p>
               EdgeMed explores multimodal breast imaging and edge-based
               inference. This research prototype is not a substitute for
@@ -560,19 +533,8 @@ function MainApp({ onLogout }) {
         <a className="brand footer-brand" href="#home">
           Edge<span className="brand-accent">Med</span>
         </a>
-
         <span>Multimodal Breast Imaging Research Prototype</span>
       </footer>
     </div>
   );
-}
-
-export default function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-
-  if (!isLoggedIn) {
-    return <Login onLogin={() => setIsLoggedIn(true)} />;
-  }
-
-  return <MainApp onLogout={() => setIsLoggedIn(false)} />;
 }
