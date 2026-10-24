@@ -21,16 +21,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS: any localhost / 127.0.0.1 port is allowed. To allow your teammate's
-# machine or a deployed site, set e.g.
-#   EDGEMED_CORS_ORIGINS=http://192.168.1.20:5500,https://my-site.com
-extra = [o.strip() for o in os.getenv("EDGEMED_CORS_ORIGINS", "").split(",") if o.strip()]
+# CORS: allow the local React + Vite frontend.
+# Additional origins can be configured using EDGEMED_CORS_ORIGINS.
+extra = [
+    origin.strip()
+    for origin in os.getenv("EDGEMED_CORS_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=extra,
-    allow_origin_regex=r"http://(localhost|127\.0\.0\.1)(:\d+)?",
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        *extra,
+    ],
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
@@ -51,22 +58,47 @@ def models_status():
 
 
 @app.post("/predict")
-async def predict(modality: str = Form(...), file: UploadFile = File(...)):
+async def predict(
+    modality: str = Form(...),
+    file: UploadFile = File(...),
+):
     modality = modality.strip().lower()
+
     if modality not in REGISTRY:
-        raise HTTPException(400, f"Unknown modality '{modality}'. Choose from: {', '.join(REGISTRY)}.")
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"Unknown modality '{modality}'. "
+                f"Choose from: {', '.join(REGISTRY)}."
+            ),
+        )
 
     data = await read_limited(file)
     image = load_image(data, file.filename or "")
 
     model = REGISTRY[modality]
+
     if not model.ready:
-        raise HTTPException(503, f"The {model.display_name} model is not available yet ({model.error}).")
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                f"The {model.display_name} model is not available yet "
+                f"({model.error})."
+            ),
+        )
 
     try:
         result = model.predict(image)
     except Exception:
-        raise HTTPException(500, "Inference failed. Check the server logs.")
+        # Log the actual exception on the server for debugging.
+        import logging
+        logging.getLogger(__name__).exception(
+            "Inference failed for modality: %s", modality
+        )
+        raise HTTPException(
+            status_code=500,
+            detail="Inference failed. Check the server logs.",
+        )
 
     return {
         "status": "success",
