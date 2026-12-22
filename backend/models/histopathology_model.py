@@ -1,3 +1,4 @@
+from .cam import forward_cam, overlay
 
 import torch
 import torch.nn as nn
@@ -55,6 +56,7 @@ class HistopathologyModel(ModalityModel):
         ])
 
     def predict(self, image: Image.Image) -> dict:
+        source = image
         if not self.ready:
             raise RuntimeError(
                 "Histopathology model is not loaded"
@@ -66,7 +68,7 @@ class HistopathologyModel(ModalityModel):
         )
 
         with torch.inference_mode():
-            logits = self.model(tensor)
+            logits, cam = forward_cam(self.model, tensor, "swin")
             probabilities = torch.softmax(logits, dim=1)[0]
 
         index = int(probabilities.argmax().item())
@@ -76,6 +78,7 @@ class HistopathologyModel(ModalityModel):
             predicted_class = "Healthy"
 
         return {
+            "heatmap": overlay(source, cam),
             "predicted_class": predicted_class,
             "confidence": float(probabilities[index].item())
         }
