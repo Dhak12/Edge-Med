@@ -1,3 +1,4 @@
+from .cam import forward_cam, overlay
 
 import torch
 import torch.nn as nn
@@ -63,6 +64,7 @@ class MRIModel(ModalityModel):
         ])
 
     def predict(self, image: Image.Image) -> dict:
+        source = image
         if not self.ready:
             raise RuntimeError("MRI model is not ready")
 
@@ -70,7 +72,7 @@ class MRIModel(ModalityModel):
         tensor = self.transform(image).unsqueeze(0).to(self.device)
 
         with torch.inference_mode():
-            logits = self.model(tensor)
+            logits, cam = forward_cam(self.model, tensor, "resnet")
             probabilities = torch.softmax(logits, dim=1)[0]
 
         index = int(probabilities.argmax().item())
@@ -81,6 +83,7 @@ class MRIModel(ModalityModel):
             label = "Healthy"
 
         return {
+            "heatmap": overlay(source, cam),
             "predicted_class": label,
             "confidence": float(probabilities[index].item()),
         }
