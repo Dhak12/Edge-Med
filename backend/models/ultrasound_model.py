@@ -1,3 +1,4 @@
+from .cam import forward_cam, overlay
 
 from pathlib import Path
 
@@ -49,6 +50,7 @@ class UltrasoundModel(ModalityModel):
         )
 
     def predict(self, image: Image.Image) -> dict:
+        source = image
         if not self.ready:
             raise RuntimeError("Ultrasound model is not ready")
 
@@ -68,12 +70,13 @@ class UltrasoundModel(ModalityModel):
         ).unsqueeze(0).to(self.device)
 
         with torch.inference_mode():
-            logits = self.model(tensor)
+            logits, cam = forward_cam(self.model, tensor, "densenet")
             probabilities = torch.softmax(logits, dim=1)[0]
 
         index = int(probabilities.argmax().item())
 
         return {
+            "heatmap": overlay(source, cam),
             "predicted_class": self.class_names[index],
             "confidence": float(probabilities[index].item()),
         }
