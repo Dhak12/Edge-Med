@@ -59,8 +59,9 @@ def test_model_unavailable():
 def test_valid_prediction_with_ready_model(monkeypatch):
     model = model_registry.REGISTRY["mri"]
     monkeypatch.setattr(model, "ready", True)
-    monkeypatch.setattr(model, "predict", lambda img: {"predicted_class": "Benign", "confidence": 0.9})
+    monkeypatch.setattr(model, "predict", lambda img: {"predicted_class": "Benign", "confidence": 0.9, "heatmap": "example"})
     r = post("mri", make_png())
     assert r.status_code == 200
     body = r.json()
     assert body["predicted_class"] == "Benign" and body["modality"] == "mri"
+    assert body["explanation_available"] and body["heatmap"] == "example"
