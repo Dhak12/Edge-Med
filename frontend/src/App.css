@@ -1,184 +1,1468 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
-
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+@font-face {
+  font-family: "Edge Manrope";
+  src: url("./edgemed/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
 }
 
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+html,
+body,
+body #root {
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100%;
+  display: block;
+  border: 0;
+  padding: 0;
+  background: #f4f8fd;
+  color-scheme: light;
 }
 
-#center {
+.edge-ui {
+  --ink: #122d50;
+  --muted: #536a84;
+  --blue: #095faa;
+  --line: #dce6f1;
+  --shadow: 0 6px 23px #103d7810, 0 2px 4px #0c448305;
+  --round: 21px;
+  font:
+    500 16px/1.55 "Edge Manrope",
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  background: radial-gradient(ellipse at 55% 12%, #e7f2ff88, transparent 70%), #f5f8fc;
+  color: var(--ink);
+  letter-spacing: normal;
+  text-align: left;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 25px;
-  place-content: center;
+  -webkit-font-smoothing: antialiased;
+}
+.edge-ui *,
+.edge-ui *::before,
+.edge-ui *::after {
+  box-sizing: border-box;
+}
+.edge-ui :where(h1, h2, h3, p, ol, ul, li, button, a) {
+  margin: 0;
+  padding: 0;
+  line-height: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.edge-ui a {
+  color: inherit;
+  text-decoration: none;
+}
+.edge-ui button {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: inherit;
+  box-shadow: none;
+  height: auto;
+  width: auto;
+}
+.edge-ui button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.edge-ui :is(a, button):focus-visible {
+  outline: 3px solid #37aafa;
+  outline-offset: 4px;
+}
+.edge-ui svg {
+  display: block;
+  flex-shrink: 0;
+}
+.edge-ui :is(a, button) {
+  transition:
+    color 0.17s,
+    background-color 0.17s,
+    box-shadow 0.17s,
+    transform 0.17s,
+    border-color 0.17s;
+}
+.edge-ui h1,
+.edge-ui h2,
+.edge-ui h3 {
+  font-family: inherit;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.edge-ui h1 {
+  font-size: clamp(32px, 3.1vw, 43px);
+}
+.edge-ui h2 {
+  font-size: clamp(22px, 2vw, 27px);
+}
+.edge-ui h3 {
+  font-size: 19px;
+}
+.edge-ui p {
+  color: var(--muted);
+}
+.edge-ui .edge-wrap {
+  width: min(1168px, 90%);
+  margin-inline: auto;
+}
+.edge-ui #edge-main {
+  flex: 1;
+  padding-block: 34px 36px;
+  outline: 0;
+}
+.edge-ui .edge-top {
+  background: white;
+  border-bottom: 1px solid #e1e9f2;
+}
+.edge-head,
+.edge-brand,
+.edge-head nav,
+.edge-head nav a,
+.edge-tools,
+.edge-ui .edge-logout,
+.edge-foot,
+.edge-foot span,
+.edge-actions,
+.edge-ui .edge-link,
+.edge-ui .edge-btn,
+.edge-ui .edge-icon,
+.edge-kicker,
+.edge-working {
+  display: flex;
+  align-items: center;
+}
+.edge-head {
+  justify-content: space-between;
+  min-height: 80px;
+  gap: 22px;
+}
+.edge-head .edge-brand {
+  gap: 11px;
+}
+.edge-brand > span {
+  display: grid;
   place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
+  background: linear-gradient(135deg, #278ae4, #06488e);
+  width: 43px;
+  height: 43px;
+  color: white;
+  border-radius: 14px;
+  box-shadow: 0 4px 9px #2278ce26;
+}
+.edge-brand b {
+  letter-spacing: -0.055em;
+  font-size: 26px;
+  font-weight: 800;
+}
+.edge-brand b span {
+  color: #0c71c2;
+}
+.edge-head nav {
+  gap: 11px;
+}
+.edge-head nav a {
+  gap: 8px;
+  border-radius: 11px;
+  color: #4e6480;
+  padding: 11px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.edge-head nav a:hover,
+.edge-ui .edge-icon:hover,
+.edge-ui .edge-logout:hover {
+  background: #f1f7ff;
+  color: var(--blue);
+}
+.edge-head nav a[aria-current] {
+  background: #e6f1ff;
+  color: #0962b0;
+}
+.edge-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #19876c;
+}
+.edge-dot.loading {
+  background: #d69925;
+}
+.edge-tools {
+  gap: 8px;
+}
+.edge-ui .edge-icon {
+  color: var(--muted);
+  width: 40px;
+  height: 40px;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 10px;
+}
+.edge-ui .edge-logout {
+  font-weight: 700;
+  gap: 9px;
+  font-size: 14px;
+  color: #465f79;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.edge-ui .edge-foot {
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: #60748b;
+  font-size: 13px;
+  padding: 22px 0 25px;
+  border-top: 1px solid var(--line);
+}
+.edge-foot span {
+  gap: 7px;
+}
+.edge-foot svg {
+  color: var(--blue);
+}
+.edge-ui .edge-btn,
+.edge-ui .edge-link {
+  display: inline-flex;
+  justify-content: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 750;
+  color: var(--blue);
+}
+.edge-ui .edge-link:hover {
+  color: #073e77;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.edge-ui .edge-btn {
+  min-height: 48px;
+  padding: 12px 22px;
+  color: white;
+  background: #095fa9;
+  border-radius: 12px;
+  line-height: 1.35;
+  text-align: center;
+  border: 1px solid transparent;
+}
+.edge-ui .edge-btn:not(:disabled):hover {
+  background: #08477f;
+  transform: translateY(-1px);
+}
+.edge-ui .edge-btn.outline {
+  background: white;
+  border-color: #c2d6ed;
+  color: #075798;
+}
+.edge-ui .edge-btn.outline:hover {
+  background: #eef6ff;
+  border-color: #9ac1e7;
+}
+.edge-ui .edge-btn.light {
+  background: white;
+  color: #095497;
+  box-shadow: 0 4px 12px #062c6218;
+}
+.edge-ui .edge-btn.light:hover {
+  background: #ecf6ff;
+}
+.edge-ui .edge-btn.glass {
+  background: #ffffff0f;
+  color: white;
+  border-color: #ffffff7d;
+}
+.edge-ui .edge-btn.glass:hover {
+  background: #ffffff29;
+}
+.edge-actions {
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.edge-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 55% 136% at 84% 0%, #51a5ee8c, transparent 68%),
+    linear-gradient(112deg, #083e78, #0a5da8 54%, #2385d7);
+  box-shadow: 0 8px 25px #21589218;
+  color: white;
+}
+.edge-hero-copy {
+  position: relative;
+  width: 64%;
+  padding: clamp(36px, 3.4vw, 49px) 0 clamp(36px, 3.4vw, 49px) clamp(32px, 4vw, 56px);
+}
+.edge-hero .edge-kicker {
+  color: #d1ecff;
+}
+.edge-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  gap: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  color: var(--blue);
+}
+.edge-hero h1 {
+  font-size: clamp(35px, 4.15vw, 56px);
+  letter-spacing: -0.045em;
+  color: white;
+  margin: 12px 0;
+}
+.edge-hero p {
+  font-size: clamp(16px, 1.27vw, 18px);
+  max-width: 49ch;
+  line-height: 1.6;
+  color: #eaf5ff;
+}
+.edge-hero .edge-actions {
+  margin-top: 26px;
+}
+.hero-artwork {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.hero-orbit {
+  width: 34%;
+  aspect-ratio: 1;
+  position: absolute;
+  top: 50%;
+  right: 4.7%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: linear-gradient(146deg, #90d7ff57, #0657ae50 65%, #2482db6b);
+  border: 1px solid #daefff3d;
+  box-shadow:
+    0 0 0 50px #abdcff12,
+    0 0 0 103px #abdcff10;
+}
+.hero-orbit::before,
+.hero-orbit::after {
+  position: absolute;
+  inset: 11%;
+  content: "";
+  border-radius: 50%;
+  border: 1px solid #caeaff6b;
+}
+.hero-orbit::after {
+  inset: 18%;
+  background: linear-gradient(145deg, #ccecff40, #1357b214);
+  border-color: #bfe8ff26;
+}
+.hero-waves {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 60%;
+  height: 100%;
+  color: #bceafe;
+  mask-image: linear-gradient(90deg, transparent, #000 46%);
+}
+.hero-artwork .ribbon {
+  position: absolute;
+  right: 21.7%;
+  top: 49%;
+  width: 21%;
+  height: 85%;
+  transform: translate(50%, -50%);
+  filter: drop-shadow(2px 14px 15px #0429564a);
+}
+.edge-home-methods {
+  margin-top: 33px;
+}
+.edge-devices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 19px;
+}
+.blue {
+  --ink-art: #1d62bf;
+  --side: #70a7e3;
+  --mid: #c5e0ff;
+  --sky: #e6f2ff;
+  --pool: #d0e6ff;
+}
+.violet {
+  --ink-art: #6455b4;
+  --side: #9b91d4;
+  --mid: #ddd8ff;
+  --sky: #f1eeff;
+  --pool: #e2dbff;
+}
+.cyan {
+  --ink-art: #137793;
+  --side: #65b9ce;
+  --mid: #bdedf6;
+  --sky: #e5f8fb;
+  --pool: #caf0f4;
+}
+.rose {
+  --ink-art: #ac508b;
+  --side: #d688b2;
+  --mid: #f9c9dc;
+  --sky: #fff0f6;
+  --pool: #ffdbe9;
+}
+.edge-device,
+.edge-ui .edge-panel {
+  background: white;
+  box-shadow: var(--shadow);
+  border: 1px solid #dfe8f2;
+  border-radius: var(--round);
+}
+.edge-device {
+  overflow: hidden;
+}
+.edge-device:hover {
+  box-shadow: 0 10px 23px #12427419;
+  transform: translateY(-3px);
+  border-color: #b9d8f5;
+}
+.edge-scenery {
+  height: clamp(123px, 10.7vw, 152px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(118deg, var(--sky), var(--pool));
+}
+.edge-scenery::before,
+.edge-scenery::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  top: 18%;
+  background: #ffffff70;
+  border: 1px solid #ffffffa8;
+}
+.edge-scenery::after {
+  width: 84%;
+  top: -1%;
+  background: none;
+  border-color: #ffffff98;
+}
+.edge-ui .device {
+  --ink: var(--ink-art);
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(1px 5px 4px #183e711d);
+}
+.edge-scenery .device {
+  position: absolute;
+  inset: 2% 0 auto;
+  height: 96%;
+  transition: transform 0.24s ease;
+}
+.edge-device:hover .device {
+  transform: scale(1.04);
+}
+.edge-device-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px;
+}
+.edge-device-text p {
+  font-size: 13.5px;
+  line-height: 1.4;
+  margin-top: 5px;
+}
+.edge-device-text > span,
+.edge-ribbon-badge,
+.edge-symbol {
+  display: grid;
+  place-items: center;
+  background: var(--sky, #edf6ff);
+  color: var(--ink-art, var(--blue));
+  border-radius: 50%;
+  width: 33px;
+  height: 33px;
+  flex: none;
+}
+.edge-ui .edge-learn {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  background: linear-gradient(108deg, #fff3f8, #fffafd);
+  border: 1px solid #f5d9e9;
+  padding: 21px 27px;
+  border-radius: var(--round);
+  margin-top: 26px;
+}
+.edge-learn .edge-ribbon-badge {
+  color: #bd3c78;
+  background: #ffdfed;
+  width: 54px;
+  height: 54px;
+}
+.edge-learn h2 {
+  font-size: 20px;
+}
+.edge-learn p {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.edge-learn .edge-link {
+  color: #9c306a;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.edge-ui .edge-learn:hover {
+  border-color: #edb3d1;
+  box-shadow: var(--shadow);
+}
+.edge-ui .edge-back {
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+.edge-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 26px;
+}
+.edge-heading p {
+  font-size: 17px;
+  margin-top: 8px;
+}
+.edge-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: stretch;
+}
+.edge-ui .edge-panel {
+  padding: clamp(22px, 2.3vw, 32px);
+  min-width: 0;
+}
+.edge-panel h2 {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font-size: 22px;
+  letter-spacing: -0.028em;
+}
+.edge-panel h2 svg {
+  color: var(--blue);
+}
+.edge-step {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  background: #e5f1ff;
+  color: #0e64af;
+  border-radius: 10px;
+  font-size: 16px;
+}
+.edge-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin: 24px 0 20px;
+}
+.edge-ui .edge-mode {
+  background: linear-gradient(128deg, var(--sky), #fff);
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 19px 10px;
+  position: relative;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.edge-ui .edge-mode:not(:disabled):hover {
+  border-color: #6daee4;
+}
+.edge-ui .edge-mode[aria-pressed="true"] {
+  border-color: #1874c3;
+  box-shadow: 0 0 0 1px #1874c3 inset;
+}
+.edge-ui .edge-mode .device {
+  height: 105px;
+}
+.edge-mode i {
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #bccde1;
+  background: white;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+}
+.edge-mode[aria-pressed="true"] i {
+  background: #1268b6;
+  border-color: #1268b6;
+  color: white;
+}
+.edge-help,
+.edge-error,
+.edge-warning {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+  line-height: 1.55;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.edge-help svg,
+.edge-error svg,
+.edge-warning svg {
+  margin-top: 2px;
+  color: var(--blue);
+}
+.edge-upload {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+.edge-upload h2 {
+  margin-bottom: 7px;
+}
+.edge-drop {
+  display: grid;
+  border-radius: 16px;
+  border: 1.8px dashed #97bfe4;
+  min-height: 248px;
+  flex: 1;
+  background: #f5faff;
+  overflow: hidden;
+}
+.edge-drop.dragging {
+  border-color: var(--blue);
+  background: #e1efff;
+}
+.edge-upload .edge-browse {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 15px;
+  padding: 24px 12px;
+  text-align: center;
+}
+.edge-upload .edge-browse:focus-visible {
+  outline-offset: -4px;
+  border-radius: 16px;
+}
+.edge-browse > * {
+  pointer-events: none;
+}
+.edge-browse .edge-symbol,
+.edge-empty .edge-symbol {
+  background: #deefff;
+  width: 72px;
+  height: 72px;
+  border-radius: 23px;
+  margin-bottom: 14px;
+}
+.edge-browse b {
+  color: var(--blue);
+  font-weight: 750;
+}
+.edge-browse strong {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+.edge-browse small {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.edge-drop.filled,
+.edge-film {
+  background: #0a1b32;
+  border: 0;
+  place-items: center;
+  position: relative;
+  color: #fff;
+  overflow: hidden;
+  border-radius: 16px;
+}
+.edge-drop.filled img,
+.edge-film img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.edge-drop.filled p {
+  color: inherit;
+}
+.edge-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  margin-block: -6px;
+}
+.edge-file span {
+  margin-right: auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.edge-file .edge-icon:last-child:hover {
+  background: #ffeeee;
+  color: #a92736;
+}
+.edge-upload .edge-btn {
+  min-height: 52px;
+}
+.edge-ui .edge-preview-note,
+.edge-ui .edge-error {
+  font-size: 14px;
+  background: #eaf4ff;
+  color: #174d83;
+  padding: 11px 14px;
+  border-radius: 10px;
+}
+.edge-preview-note a {
+  font-weight: 750;
+  text-decoration: underline;
+}
+.edge-ui .edge-error {
+  background: #ffeded;
+  color: #992335;
+}
+.edge-ui .edge-error svg {
+  color: inherit;
+}
+.edge-working {
+  color: var(--blue);
+  gap: 10px;
+  margin-right: auto;
+  font-weight: 750;
+}
+.edge-spin {
+  animation: edge-rotate 0.9s linear infinite;
+}
+@keyframes edge-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.edge-ui .edge-empty {
+  min-height: 414px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.edge-empty .edge-symbol {
+  margin-bottom: 23px;
+}
+.edge-empty .edge-symbol svg {
+  width: 34px;
+  height: 34px;
+}
+.edge-empty h2 {
+  font-size: 26px;
+}
+.edge-empty p {
+  margin: 11px 0 25px;
+  max-width: 47ch;
+}
+.edge-empty .edge-actions {
+  justify-content: center;
+}
+.edge-report {
+  grid-template-columns: 1.1fr 1fr;
+}
+.edge-image-top,
+.edge-confidence > div,
+.edge-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.edge-ui .edge-switch {
+  background: #f0f5fb;
+  padding: 4px;
+  gap: 2px;
+  border-radius: 11px;
+}
+.edge-switch button {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 12px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.edge-switch button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--blue);
+  box-shadow: 0 1px 6px #0a438918;
+}
+.edge-result-image,
+.edge-score,
+.sample-picture {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.edge-film {
+  min-height: 296px;
+  display: grid;
+  flex: 1;
+}
+.edge-score {
+  gap: 24px;
+}
+.edge-output {
+  padding: 22px 24px;
+  background: #ecf6ff;
+  border-radius: 15px;
+  color: var(--blue);
+}
+.edge-output span {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.edge-output strong {
+  display: block;
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-transform: capitalize;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  margin-top: 3px;
+}
+.edge-confidence b {
+  color: #0d609f;
+  font-size: 21px;
+}
+.edge-confidence progress {
+  margin: 13px 0 12px;
+  background: #e5eef8;
+  border: 0;
+  height: 11px;
+  border-radius: 10px;
+  overflow: hidden;
+  width: 100%;
+  display: block;
+  appearance: none;
+}
+.edge-confidence progress::-webkit-progress-bar {
+  background: #e5eef8;
+}
+.edge-confidence progress::-webkit-progress-value {
+  background: linear-gradient(95deg, #0b5ba5, #299ee5);
+  border-radius: 10px;
+}
+.edge-confidence progress::-moz-progress-bar {
+  background: #147bc9;
+}
+.edge-confidence p {
+  font-size: 14px;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.edge-score .edge-btn {
+  margin-top: auto;
+}
+.edge-ui .sample-picture {
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #fafdff, var(--sky));
+  gap: 16px;
+  text-align: center;
+}
+.sample-picture p {
+  max-width: 37ch;
+}
+.edge-ui .sample-picture .device {
+  height: 175px;
+}
+.edge-warning {
+  background: #e8f2fd;
+  padding: 17px 21px;
+  border-radius: 14px;
+  margin-top: 22px;
+  font-size: 14px;
+  gap: 12px;
+}
+.edge-warning p {
+  color: #34506e;
+}
+.edge-warning strong {
+  color: #0d4f87;
+}
+.edge-awareness .edge-hero-copy {
+  padding-block: 36px;
+}
+.edge-awareness h1 {
+  font-size: clamp(29px, 3.45vw, 46px);
+}
+.edge-guides {
+  grid-template-columns: 1.75fr 1fr;
+  align-items: start;
+  margin-top: 24px;
+}
+.edge-ui .edge-faq {
+  padding-block: 5px;
+}
+.edge-faq section + section {
+  border-top: 1px solid var(--line);
+}
+.edge-faq h2 {
+  font-size: 18px;
+}
+.edge-faq h2 button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 23px 0;
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+.edge-faq button svg:last-child {
+  margin-left: auto;
+  transition: transform 0.17s;
+}
+.edge-faq button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.edge-faq section > div {
+  padding: 0 12px 22px 36px;
+  color: #405a76;
+  font-size: 15px;
+  line-height: 1.72;
+}
+.edge-faq p {
+  color: inherit;
+}
+.edge-faq p + p,
+.edge-faq ul {
+  margin-top: 11px;
+}
+.edge-faq ul {
+  list-style: disc;
+  margin-bottom: 11px;
+  padding-left: 22px;
+}
+.edge-faq li + li {
+  margin-top: 6px;
+}
+.edge-faq li::marker {
+  color: var(--blue);
+}
+.edge-resources p {
+  margin: 13px 0 19px;
+  font-size: 15px;
+}
+.edge-resources a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
+  color: var(--blue);
+  font-size: 15px;
+}
+.edge-resources a:last-child {
+  padding-bottom: 0;
+}
+.edge-resources a:hover {
+  text-decoration: underline;
+}
+html:has(.edge-about[open]) {
+  overflow: hidden;
+}
+.edge-ui .edge-about {
+  width: min(600px, 94vw);
+  max-height: 90dvh;
+  padding: clamp(22px, 4vw, 36px);
+  border-radius: 24px;
+  border: 0;
+  box-shadow: 0 24px 80px #001e4f40;
+  margin: auto;
+  color: var(--ink);
+  background: white;
+}
+.edge-about::backdrop {
+  background: #092543a8;
+  backdrop-filter: blur(5px);
+}
+.edge-about-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+.edge-about-head h2 {
+  margin-top: 4px;
+}
+.edge-about ol {
+  list-style: none;
+  display: grid;
+  gap: 18px;
+  margin-top: 24px;
+}
+.edge-about li {
+  display: flex;
+  gap: 15px;
+}
+.edge-about p {
+  font-size: 15px;
+}
+.edge-about .edge-symbol {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.edge-about .edge-warning p {
+  font-size: 14px;
+}
+@media (max-width: 1100px) {
+  .edge-ui .edge-wrap {
+    width: 93%;
+  }
+  .edge-head nav {
+    gap: 4px;
+  }
+  .edge-head nav a {
+    padding: 10px 12px;
+  }
+  .edge-devices {
+    gap: 14px;
+  }
+  .edge-device-text {
+    padding: 16px 14px;
+    gap: 5px;
+  }
+  .edge-device-text > span {
+    width: 27px;
+    height: 27px;
+  }
+  .edge-device-text p {
+    font-size: 12.5px;
+  }
+  .edge-mode {
+    font-size: 15px;
+  }
+  .edge-grid {
     gap: 18px;
   }
 }
-
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
-
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
+@media (max-width: 960px) {
+  .edge-head nav a {
+    padding: 10px 9px;
+    gap: 6px;
+    font-size: 14px;
   }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
+  .edge-tools {
+    gap: 2px;
   }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
+  .edge-ui .edge-logout {
+    padding-inline: 6px;
+  }
+  .edge-devices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .edge-device-text {
+    padding: 18px 20px;
+  }
+  .edge-device-text p {
+    font-size: 14px;
+  }
+  .edge-hero-copy {
+    width: 71%;
+  }
+  .edge-hero p {
+    max-width: 40ch;
+  }
+  .edge-ui .edge-mode {
+    padding: 18px 4px;
+    font-size: 14px;
+  }
+  .edge-ui .edge-mode .device {
+    height: 86px;
+  }
+  .edge-modes {
+    gap: 10px;
+  }
+  .edge-mode i {
+    top: 8px;
+    right: 8px;
+  }
+  .edge-panel h2 {
+    font-size: 20px;
+  }
+  .edge-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }
-
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
+@media (max-width: 850px) {
+  .edge-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    padding-block: 15px 10px;
   }
-}
-
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
+  .edge-head nav {
+    grid-column: 1/-1;
+    grid-row: 2;
     justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
+    gap: 9px;
+  }
+  .edge-head nav a {
+    flex: 1;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .edge-grid {
+    grid-template-columns: 1fr;
+  }
+  .edge-ui .edge-mode .device {
+    height: 105px;
+  }
+  .edge-ui .edge-mode {
+    font-size: 16px;
+  }
+  .edge-guides {
+    gap: 18px;
+  }
+  .edge-report .edge-score {
+    order: -1;
+  }
+  .edge-ui .edge-panel {
+    padding: 25px;
+  }
+  .edge-ui .edge-faq {
+    padding-block: 3px;
+  }
+  .edge-home-methods {
+    margin-top: 25px;
+  }
+  .edge-ui #edge-main {
+    padding-block: 24px;
+  }
+  .edge-learn p {
+    font-size: 14px;
   }
 }
-
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
+@media (max-width: 690px) {
+  .edge-ui {
+    --round: 17px;
+  }
+  .edge-ui .edge-wrap {
+    width: calc(100% - 34px);
+  }
+  .edge-hero {
+    border-radius: 20px;
+  }
+  .edge-hero-copy {
+    width: 100%;
+    padding: 28px 24px;
+  }
+  .edge-hero-copy h1 {
+    max-width: 62%;
+    font-size: clamp(29px, 5vw, 35px);
+    line-height: 1.12;
+  }
+  .edge-hero .edge-kicker {
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    gap: 6px;
+    max-width: 78%;
+  }
+  .edge-hero p {
+    font-size: 15px;
+    max-width: 74%;
+  }
+  .hero-orbit {
+    width: 41%;
+    top: 39%;
+    right: -5%;
+  }
+  .hero-artwork .ribbon {
+    width: 29%;
+    right: 16%;
+    top: 37%;
+    height: 58%;
+  }
+  .edge-hero .edge-actions {
+    margin-top: 22px;
+  }
+  .edge-learn .edge-link {
+    font-size: 14px;
+    grid-column: 2;
+    justify-self: start;
+    margin-left: 0;
+  }
+  .edge-ui .edge-learn {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 9px 15px;
+    padding: 18px;
+  }
+  .edge-learn .edge-ribbon-badge {
+    width: 46px;
+    height: 46px;
+    align-self: start;
+  }
+  .edge-ui .edge-foot {
+    font-size: 12px;
+    gap: 6px;
+    justify-content: center;
+  }
+  .edge-devices {
+    gap: 12px;
+  }
+  .edge-device-text {
+    padding: 15px;
+  }
+  .edge-device-text > span {
+    display: none;
+  }
+  .edge-device-text h3 {
+    font-size: 17px;
+  }
+  .edge-device-text p {
+    font-size: 13px;
+  }
+  .edge-actions {
+    gap: 10px;
+  }
+  .edge-ui .edge-btn {
+    font-size: 14px;
+    padding: 12px 15px;
+    gap: 8px;
+  }
+  .edge-faq section > div {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
-
-.ticks {
-  position: relative;
-  width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
+@media (max-width: 520px) {
+  .edge-head {
+    gap: 10px;
+  }
+  .edge-ui .edge-wrap {
+    width: calc(100% - 28px);
+  }
+  .edge-ui #edge-main {
+    padding-top: 18px;
+  }
+  .edge-brand > span {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .edge-brand > span svg {
+    width: 23px;
+  }
+  .edge-brand b {
+    font-size: 23px;
+  }
+  .edge-head nav {
+    gap: 1px;
+  }
+  .edge-head nav a {
+    position: relative;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 4px;
+    padding: 7px 0;
+  }
+  .edge-dot {
     position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
+    top: 5px;
+    right: 22%;
   }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
+  .edge-ui .edge-logout {
+    font-size: 13px;
+    gap: 7px;
   }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
+  .edge-hero-copy,
+  .edge-awareness .edge-hero-copy {
+    padding: 22px 19px;
+  }
+  .edge-hero-copy h1 {
+    max-width: 65%;
+    font-size: clamp(25px, 7vw, 32px);
+    margin: 12px 0;
+  }
+  .hero-artwork .ribbon {
+    width: 29%;
+    right: 17%;
+    top: 30%;
+    height: 48%;
+  }
+  .hero-orbit {
+    top: 29%;
+    right: -4%;
+    box-shadow:
+      0 0 0 22px #abdcff10,
+      0 0 0 44px #abdcff0c;
+  }
+  .edge-hero p {
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .edge-hero .edge-kicker {
+    font-size: 9px;
+  }
+  .edge-hero .edge-actions {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .edge-hero .edge-btn {
+    padding: 10px 12px;
+    font-size: 13px;
+    min-height: 44px;
+    gap: 6px;
+  }
+  .edge-hero .edge-btn svg {
+    width: 16px;
+  }
+  .edge-ui .edge-panel {
+    padding: 19px;
+  }
+  .edge-ui .edge-faq {
+    padding-block: 1px;
+  }
+  .edge-heading {
+    margin-bottom: 20px;
+  }
+  .edge-heading p {
+    font-size: 15px;
+  }
+  .edge-home-methods h2 {
+    font-size: 21px;
+  }
+  .edge-devices {
+    margin-top: 15px;
+  }
+  .edge-scenery {
+    height: 106px;
+  }
+  .edge-scenery::before {
+    width: 84%;
+  }
+  .edge-scenery::after {
+    width: 110%;
+  }
+  .edge-device-text {
+    padding: 13px;
+  }
+  .edge-device-text h3 {
+    font-size: clamp(14px, 3.9vw, 17px);
+  }
+  .edge-device-text p {
+    font-size: 12px;
+  }
+  .edge-ui .edge-mode {
+    font-size: clamp(13px, 3.5vw, 16px);
+    gap: 7px;
+    padding: 14px 2px;
+  }
+  .edge-ui .edge-mode .device {
+    height: 74px;
+  }
+  .edge-ui .edge-mode i {
+    width: 16px;
+    height: 16px;
+  }
+  .edge-panel h2,
+  .edge-learn h2 {
+    font-size: 18px;
+  }
+  .edge-ui .edge-learn {
+    margin-top: 18px;
+    gap: 9px 11px;
+  }
+  .edge-help,
+  .edge-warning {
+    font-size: 13px;
+  }
+  .edge-warning {
+    padding: 15px;
+  }
+  .edge-drop {
+    min-height: 220px;
+  }
+  .edge-ui .edge-empty {
+    min-height: 350px;
+  }
+  .edge-faq h2 button {
+    font-size: 16px;
+    gap: 10px;
+  }
+  .edge-file .edge-icon {
+    width: 34px;
+  }
+  .edge-ui .edge-image-top {
+    gap: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .edge-hero .edge-btn {
+    padding-inline: 10px;
+  }
+  .edge-hero .edge-btn svg {
+    display: none;
+  }
+  .edge-hero .edge-kicker {
+    letter-spacing: 0.03em;
+  }
+  .edge-ui .edge-mode {
+    font-size: 12px;
+  }
+  .edge-device-text {
+    padding: 12px 9px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .edge-ui *,
+  .edge-ui *::before,
+  .edge-ui *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

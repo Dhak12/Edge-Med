@@ -1,74 +1,789 @@
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #0f2b3a, #14505a);
-  padding: 20px;
+/* All styles are scoped to the login screen. */
+.em-login,
+.em-login * {
+  box-sizing: border-box;
 }
 
-.login-card {
-  width: 100%;
-  max-width: 420px;
-  background: #fff;
-  border-radius: 16px;
-  padding: 36px 32px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+.em-login {
+  --em-ink: #202530;
+  --em-blue: #0c4b80;
+  --em-muted: #555f6a;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
+  overflow: auto;
+  padding: 32px;
+  color-scheme: light;
+  color: var(--em-ink);
+  background:
+    radial-gradient(ellipse at 50% -30%, #75b3e458, transparent 65%),
+    linear-gradient(176deg, #2678bc 0%, #1265ac 48%, #00457d 100%);
+  font: 400 16px/1.5 "Inter", "Segoe UI", Arial, sans-serif;
   text-align: left;
 }
 
-.login-card h1 {
+.em-login :is(h1, h2, p, input, button, label) {
   margin: 0;
-  font-size: 2rem;
-  color: #0f766e;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: inherit;
 }
 
-.login-sub {
-  margin: 4px 0 24px;
-  color: #64748b;
-  font-size: 1.05rem;
+.em-login button {
+  width: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  text-transform: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.login-card label {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #1e293b;
-  margin-bottom: 6px;
+.em-login button:focus-visible,
+.em-login input[type="checkbox"]:focus-visible {
+  outline: 3px solid #2287d2;
+  outline-offset: 3px;
 }
 
-.login-card input {
-  padding: 12px 14px;
-  font-size: 1.05rem;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  margin-bottom: 18px;
-  outline: none;
+.em-login .em-card {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: flex;
+  align-items: center;
+  width: min(80vw, 1120px);
+  min-height: min(45vw, 630px);
+  margin: auto;
+  padding: clamp(44px, 4vw, 56px) 0;
+  overflow: hidden;
+  border-radius: clamp(20px, 1.95vw, 28px);
+  background: white;
+  box-shadow: 0 22px 55px -15px #00294f78, 0 4px 12px #00336620;
 }
 
-.login-card input:focus {
-  border-color: #0f766e;
-  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
+/* Layered circles recreate the reference without image files. */
+.em-login .em-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
 }
 
-.login-card button {
-  padding: 13px;
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: #fff;
-  background: #0f766e;
+.em-art span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+}
+
+.em-art .em-arc {
+  top: -29.5%;
+  left: -13.8%;
+  width: 65.2%;
+  height: 116%;
+  background:
+    radial-gradient(ellipse at 36% 26%, #5d9fdb66, transparent 51%),
+    linear-gradient(135deg, #3585cb 3%, #1264ad 44%, #004279 85%);
+  box-shadow: inset -10px -15px 40px #033e7026;
+}
+
+.em-art .em-orb {
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 35% 22%, #69a5e05e, transparent 51%),
+    linear-gradient(145deg, #3080c9 5%, #125eaa 57%, #004178 100%);
+  box-shadow: inset -12px -14px 28px #00386c30, 0 4px 14px #00326410;
+}
+
+.em-art .em-orb-left {
+  width: 38.6%;
+  left: -19.3%;
+  top: 61.2%;
+}
+
+.em-art .em-orb-middle {
+  width: 22.9%;
+  left: 24.5%;
+  top: 52.5%;
+}
+
+.em-art .em-orb-right {
+  width: 23%;
+  right: -11.5%;
+  top: 100%;
+  transform: translateY(-50%);
+}
+
+.em-login .em-welcome {
+  position: absolute;
+  left: 13.7%;
+  top: 19.2%;
+  width: 28.4%;
+  color: white;
+  background: none;
+  padding: 0;
+}
+
+.em-welcome h1 {
+  font: 800 clamp(34px, 3.22vw, 45px)/1.16 "Montserrat", "Segoe UI", Arial, sans-serif;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.em-welcome h1 span {
+  display: block;
+  margin: .54em 0 .77em;
+  font-size: .435em;
+  line-height: 1.25;
+  letter-spacing: .14em;
+  font-weight: 700;
+}
+
+.em-welcome p {
+  max-width: 32ch;
+  text-wrap: balance;
+  color: #e4f2ff;
+  font-size: clamp(14px, 1.06vw, 15px);
+  line-height: 1.66;
+}
+
+.em-login .em-form {
+  display: flex;
+  flex-direction: column;
+  width: 31.4%;
+  margin: 0 0 0 56.5%;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: clamp(14px, 1.08vw, 15px);
+}
+
+.em-form .em-intro {
+  margin: 0 0 1.3em 6.5%;
+}
+
+.em-intro h2,
+.em-dialog h2 {
+  font: 750 clamp(34px, 2.75vw, 39px)/1.2 "Montserrat", "Segoe UI", Arial, sans-serif;
+  letter-spacing: .02em;
+}
+
+.em-intro p {
+  margin-top: .45em;
+  color: var(--em-muted);
+  font-size: .93em;
+}
+
+.em-form .em-field {
+  display: flex;
+  align-items: center;
+  min-height: 4.1em;
+  padding: 0 1.1em;
+  border: 1px solid #f1f3f5;
+  border-radius: 9px;
+  background: #f5f6f7;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.em-control + .em-control {
+  margin-top: 1.18em;
+}
+
+.em-form .em-field:focus-within {
+  border-color: #1d74ba;
+  box-shadow: 0 0 0 3px #1d74ba24;
+}
+
+.em-field .em-icon {
+  width: 1.42em;
+  height: 1.42em;
+  margin-right: .85em;
+  color: #343a41;
+  flex: none;
+}
+
+.em-field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 3.4em;
   border: none;
-  border-radius: 10px;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.em-field input::placeholder {
+  color: #5d6570;
+  opacity: 1;
+}
+
+.em-login .em-text {
+  color: #104d7c;
+  font-weight: 600;
+  line-height: 1.4;
+  padding: 6px 0;
+}
+
+.em-login .em-text:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.em-field .em-show {
+  min-width: 4em;
+  margin-left: .6em;
+  text-align: right;
+  font-size: .8em;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.em-form .em-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin: .68em 2.7% 1.12em;
+  font-size: max(13px, .87em);
+}
+
+.em-options label {
+  display: inline-flex;
+  align-items: center;
+  gap: .56em;
+  padding: 6px 0;
   cursor: pointer;
 }
 
-.login-card button:hover {
-  background: #0d625b;
+.em-options input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--em-blue);
+  cursor: pointer;
 }
 
-.login-error {
-  color: #dc2626;
-  margin: 0 0 14px;
-  font-size: 1rem;
+.em-form .em-error {
+  margin: 0 0 1em;
+  color: #b42318;
+  font-size: .93em;
+}
+
+.em-login .em-action {
+  width: 100%;
+  min-height: 3.38em;
+  padding: .64em 1em;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  font-size: 1.12em;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.em-login .em-primary {
+  color: #fff;
+  background: var(--em-blue);
+}
+
+.em-login .em-primary:hover {
+  background: #073963;
+}
+
+.em-form .em-divider {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-height: 2.85em;
+  color: #52606e;
+  font-size: .86em;
+}
+
+.em-divider::before,
+.em-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #cdd3db;
+}
+
+.em-form .em-secondary {
+  border-color: #333e48;
+  color: #263445;
+  font-weight: 500;
+}
+
+.em-form .em-secondary:hover {
+  background: #edf6ff;
+  color: var(--em-blue);
+  border-color: currentColor;
+}
+
+.em-form .em-note {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  margin: 2.75em 0 0 6.5%;
+  align-self: flex-start;
+  color: var(--em-blue);
+  font-size: max(13px, .88em);
+}
+
+.em-note svg {
+  color: #1163a5;
+}
+
+.em-login .em-dialog {
+  width: min(410px, 90vw);
+  max-height: 88dvh;
+  padding: 32px;
+  border: none;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--em-ink);
+  box-shadow: 0 12px 48px #042f5770;
+  font-size: 15px;
+}
+
+.em-dialog::backdrop {
+  background: #0325489c;
+}
+
+.em-dialog h2 {
+  font-size: 25px;
+}
+
+.em-dialog p {
+  margin-top: 1em;
+  color: #485566;
+}
+
+.em-dialog .em-action {
+  margin-top: 1.5em;
+}
+
+@media (max-width: 1150px) {
+  .em-login .em-card {
+    width: min(100%, 940px);
+    min-height: 550px;
+  }
+  .em-login .em-welcome {
+    left: 10%;
+    width: 33%;
+  }
+  .em-login .em-form {
+    margin-left: 54%;
+    width: 36%;
+  }
+  .em-art .em-orb-right {
+    width: 19%;
+    right: -9.5%;
+  }
+}
+
+@media (max-width: 900px) {
+  .em-login { padding: 20px; }
+  .em-login .em-welcome { left: 7%; width: 35%; top: 16%; }
+  .em-welcome h1 { font-size: 30px; }
+  .em-login .em-form { margin-left: 52%; width: 42%; }
+  .em-form .em-intro { margin-left: 0; }
+  .em-art .em-arc { left: -17%; }
+  .em-art .em-orb-middle { left: 21%; top: 55%; }
+  .em-art .em-orb-right { width: 15%; right: -7.5%; }
+}
+
+@media (max-width: 735px) {
+  .em-login { padding: 18px 14px; }
+  .em-login .em-card {
+    display: block;
+    width: min(100%, 450px);
+    min-height: 0;
+    padding: 0;
+    border-radius: 21px;
+  }
+  .em-login .em-art { height: 155px; }
+  .em-art .em-arc {
+    width: 146%;
+    height: 295%;
+    top: -201%;
+    left: -26%;
+  }
+  .em-art .em-orb-middle { width: 25%; top: 28%; left: 72%; }
+  .em-art .em-orb-left { width: 23%; top: -28%; left: 87%; }
+  .em-art .em-orb-right { display: none; }
+  .em-login .em-welcome {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: 155px;
+    padding: 36px 8% 0;
+  }
+  .em-welcome h1 { font-size: clamp(23px, 7.1vw, 32px); }
+  .em-welcome h1 span { font-size: .53em; }
+  .em-welcome p { display: none; }
+  .em-login .em-form {
+    width: auto;
+    margin: 0;
+    padding: 12px 7% 30px;
+    font-size: 15px;
+  }
+  .em-intro h2 { font-size: 31px; }
+  .em-intro p { font-size: 14px; }
+  .em-field input { font-size: 16px; }
+  .em-form .em-field { min-height: 3.85em; }
+  .em-form .em-action { min-height: 3.18em; }
+  .em-form .em-note { margin: 1.4em 0 0; align-self: center; }
+}
+
+@media (max-width: 370px) {
+  .em-login .em-form { padding-inline: 5%; }
+  .em-form .em-options { margin-inline: 0; font-size: 12px; }
+  .em-form .em-field { padding-inline: .8em; }
+  .em-field .em-icon { margin-right: .6em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .em-login button, .em-form .em-field { transition: none; }
+}
+
+/* The registration form uses the same card and colours as sign-in. */
+.em-intro h2:focus { outline: none; }
+.em-form .em-control { min-width: 0; }
+.em-login:not(.em-signup) .em-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.em-form .em-success {
+  background: #e6f6ed;
+  color: #116343;
+  padding: .8em 1em;
+  border-radius: 8px;
+  font-size: .92em;
+  margin-bottom: 1em;
+}
+
+.em-form button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.em-signup .em-card { padding-block: clamp(30px, 3.2vw, 46px); }
+.em-signup .em-form { width: 34%; margin-left: 55.2%; }
+.em-signup .em-intro { margin: 0 0 1.15em; }
+.em-signup .em-label {
+  display: block;
+  margin: 0 0 .36em .1em;
+  font-size: max(13px, .9em);
+  font-weight: 600;
+  color: #29384a;
+}
+.em-signup .em-control + .em-control,
+.em-signup .em-row,
+.em-signup .em-row + .em-control {
+  margin-top: .86em;
+}
+.em-signup .em-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(94px, 30%);
+  gap: .85em;
+}
+.em-signup .em-row > .em-control { margin: 0; }
+.em-signup .em-field {
+  min-height: 3.22em;
+  border-color: #e6eaef;
+  padding-inline: .9em;
+}
+.em-signup .em-field:focus-within { border-color: #1d74ba; }
+.em-signup .em-icon { width: 1.2em; height: 1.2em; color: #53677c; margin-right: .68em; }
+.em-signup .em-field input { height: 2.9em; }
+.em-signup .em-field input[type="number"] { appearance: textfield; }
+.em-signup input::-webkit-inner-spin-button,
+.em-signup input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.em-signup .em-primary { margin-top: 1.25em; }
+.em-signup .em-error { margin: 1em 0 0; }
+.em-signup .em-switch {
+  font-size: max(.92em, 13px);
+  text-align: center;
+  color: var(--em-muted);
+  margin: .9em 0 0;
+}
+.em-signup .em-switch button { margin-left: 2px; }
+
+@media (max-width: 1150px) {
+  .em-signup .em-form { width: 39%; margin-left: 54%; }
+}
+@media (max-width: 900px) {
+  .em-signup .em-form { width: 43%; margin-left: 52%; }
+  .em-signup .em-field { padding-inline: .72em; }
+  .em-signup .em-row { gap: .6em; }
+}
+@media (max-width: 735px) {
+  .em-signup .em-card { padding: 0; }
+  .em-signup .em-form { width: auto; margin: 0; padding-block: 6px 23px; }
+  .em-signup .em-welcome, .em-signup .em-art { height: 130px; }
+  .em-signup .em-welcome { padding-top: 27px; }
+  .em-signup .em-orb-middle { top: 12%; }
+  .em-signup .em-intro { margin-bottom: .9em; }
+  .em-signup .em-field input { height: 2.78em; }
+}
+@media (max-width: 390px) {
+  .em-signup .em-row .em-icon { display: none; }
+  .em-signup .em-row { grid-template-columns: minmax(0, 1fr) 26%; }
+  .em-signup .em-field input { font-size: 16px; }
+}
+@media (max-width: 360px) {
+  .em-signup .em-field .em-icon { display: none; }
+  .em-signup .em-field input::placeholder { font-size: 14px; }
+}
+
+/* Independent of .em-login so the dashboard can replace the sign-in form. */
+html:has(dialog.em-project[open]) { overflow: hidden; }
+
+dialog.em-project,
+.em-project * { box-sizing: border-box; }
+
+dialog.em-project {
+  --em-inset: clamp(26px, 4vw, 48px);
+  position: fixed;
+  inset: 0;
+  width: min(960px, calc(100% - 56px));
+  max-width: none;
+  max-height: calc(100vh - 56px);
+  max-height: calc(100dvh - 56px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color-scheme: light;
+  background: #fff;
+  color: #162c43;
+  font: 400 17px/1.55 "Inter", "Segoe UI", Arial, sans-serif;
+  text-align: left;
+  box-shadow: 0 28px 100px #001c4573, 0 4px 24px #001b361a;
+}
+
+.em-project::backdrop {
+  background: #021e3dc4;
+  backdrop-filter: blur(6px);
+}
+
+.em-project :is(h2, h3, p, ul, li, button) {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.em-project .em-project-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(112deg, #074377, #0c60aa 62%, #2884cb);
+  color: #fff;
+  padding: 27px var(--em-inset) 33px;
+}
+
+.em-project .em-project-rings {
+  position: absolute;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  width: 29%;
+  aspect-ratio: 1;
+  top: 50%;
+  right: 1%;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 18%, #66c1ff9c, #2987d852 45%, #03478b80 90%);
+  box-shadow: 0 0 0 42px #a1dcff13, 0 0 0 92px #9cdfff12, inset 1px 1px 1px #b7edff4a;
+}
+
+.em-project-rings::before {
+  content: "";
+  position: absolute;
+  width: 69%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #a8e1ff6b;
+  box-shadow: 0 0 0 10px #acdfff10;
+}
+
+.em-project-rings svg {
+  width: 76%;
+  color: #e4f7ff;
+  filter: drop-shadow(0 2px 6px #16578856);
+}
+
+.em-project .em-project-back,
+.em-project .em-project-go {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  width: auto;
+  min-height: 0;
+  transition: background-color .16s ease, transform .16s ease;
+}
+
+.em-project .em-project-back {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #fff;
+  color: #0b4d86;
+  vertical-align: top;
+}
+
+.em-project .em-project-back:hover { background: #e1f1ff; transform: translateX(-2px); }
+.em-project .em-project-back:focus-visible { outline: 3px solid #c6eaff; outline-offset: 4px; }
+.em-project .em-project-go:focus-visible { outline: 3px solid #1e76b8; outline-offset: 4px; }
+
+.em-project .em-project-hero h2 {
+  margin: 19px 0 10px;
+  font: 700 clamp(32px, 3.8vw, 44px)/1.14 "Montserrat", "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.03em;
+}
+
+.em-project .em-project-hero p {
+  max-width: 68%;
+  color: #ecf7ff;
+  font-size: 1.04em;
+  line-height: 1.52;
+  text-wrap: pretty;
+}
+
+.em-project .em-project-content { padding: 0 var(--em-inset); }
+.em-project .em-imaging {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-block: 31px;
+  list-style: none;
+  border-bottom: 1px solid #dfe8f2;
+}
+
+.em-project .em-imaging li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.em-project .em-imaging li + li { border-left: 1px solid #dfe8f2; }
+.em-imaging svg { color: #146ab2; width: 52px; height: 52px; flex-shrink: 0; }
+.em-imaging strong { display: block; color: #153456; font-size: 1.01em; }
+.em-imaging span { display: block; margin-top: 3px; font-size: .83em; color: #52667d; }
+
+.em-project .em-explanation { padding: 27px 0 30px; }
+.em-project .em-explanation h3 {
+  font: 700 1.46em/1.3 "Montserrat", "Segoe UI", Arial, sans-serif;
+  letter-spacing: -.02em;
+}
+.em-project .em-explanation p { margin-top: 10px; color: #3c5167; text-wrap: pretty; }
+.em-explanation strong { font-weight: 600; color: #0d528e; }
+
+.em-project .em-project-footer {
+  padding: 21px var(--em-inset);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  background: #f3f8fd;
+  border-top: 1px solid #e1ecf7;
+}
+.em-project .em-project-footer p {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: .88em;
+  color: #48617b;
+}
+.em-project .em-project-go {
+  gap: 18px;
+  min-height: 52px;
+  padding: 13px 23px;
+  line-height: 1.35;
+  font-size: .95em;
+  font-weight: 600;
+  color: white;
+  background: #0c4b80;
+  border-radius: 11px;
+}
+.em-project .em-project-go:hover { background: #063866; }
+
+@media (min-width: 761px) and (max-height: 800px) {
+  .em-project .em-project-hero { padding-block: 21px 24px; }
+  .em-project .em-project-hero h2 { font-size: 36px; margin: 13px 0 7px; }
+  .em-project .em-imaging { padding-block: 22px; }
+  .em-project .em-explanation { padding-block: 21px; }
+  .em-project .em-project-footer { padding-block: 16px; }
+}
+
+@media (max-width: 900px) {
+  dialog.em-project { font-size: 16px; }
+  .em-imaging span { max-width: 18ch; margin-inline: auto; }
+  .em-project .em-project-hero h2 { font-size: 32px; }
+}
+
+@media (max-width: 760px) {
+  dialog.em-project {
+    --em-inset: 24px;
+    width: min(540px, calc(100% - 28px));
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    border-radius: 20px;
+  }
+  .em-project .em-project-hero { padding-block: 18px 20px; }
+  .em-project .em-project-back { width: 44px; height: 44px; }
+  .em-project .em-project-rings { width: 155px; right: -23px; top: 22px; }
+  .em-project-rings svg { width: 55%; margin-top: 21px; }
+  .em-project .em-project-hero h2 { font-size: clamp(23px, 6.3vw, 31px); margin: 19px 0 8px; }
+  .em-project .em-project-hero p { max-width: none; font-size: .96em; }
+  .em-project .em-imaging {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-block: 16px;
+    row-gap: 16px;
+  }
+  .em-project .em-imaging li { gap: 4px; }
+  .em-project .em-explanation p { font-size: .96em; line-height: 1.5; }
+  .em-project .em-imaging li:nth-child(odd) { border-left: 0; }
+  .em-imaging svg { width: 42px; height: 42px; }
+  .em-imaging span { max-width: 16ch; font-size: .82em; }
+  .em-imaging strong { font-size: min(3.85vw, 16px); }
+  .em-project .em-explanation { padding-block: 17px; }
+  .em-project .em-explanation h3 { font-size: 1.32em; }
+  .em-project .em-project-footer { flex-direction: column; padding-block: 13px 17px; gap: 10px; }
+  .em-project .em-project-go { width: 100%; padding-inline: 12px; }
+}
+
+@media (max-width: 380px) {
+  dialog.em-project { --em-inset: 16px; }
+  .em-project .em-project-hero h2 { font-size: 22px; }
+  .em-project .em-project-rings { top: 24px; right: -24px; width: 138px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .em-project .em-project-go, .em-project .em-project-back { transition: none; transform: none; }
 }
