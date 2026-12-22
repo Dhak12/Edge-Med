@@ -12,31 +12,3 @@ httpx
 
 # Optional, only if you need DICOM uploads:
 # pydicom
-
-fastapi
-uvicorn[standard]
-python-multipart
-pillow
-torch
-torchvision
-monai
-numpy
-pytest
-httpx
-
-# Optional, only if you need DICOM uploads:
-# pydicom
-
-fastapi
-uvicorn[standard]
-python-multipart
-pillow
-torch
-torchvision
-monai
-numpy
-pytest
-httpx
-
-# Optional, only if you need DICOM uploads:
-# pydicom
