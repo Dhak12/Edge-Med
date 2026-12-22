@@ -105,6 +105,7 @@ async def predict(
         "modality": modality,
         "predicted_class": result["predicted_class"],
         "confidence": result["confidence"],
-        "explanation_available": False,
+        "explanation_available": bool(result.get("heatmap")),
+        "heatmap": result.get("heatmap"),
         "explanation_url": None,
     }
