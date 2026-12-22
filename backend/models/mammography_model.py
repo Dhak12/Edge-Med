@@ -1,3 +1,4 @@
+from .cam import forward_cam, overlay
 import torch
 import numpy as np
 
@@ -71,6 +72,7 @@ class MammographyModel(ModalityModel):
 
     @torch.inference_mode()
     def predict(self, image: Image.Image) -> dict:
+        source = image
         # TEMPORARY PREPROCESSING:
         # This assumes training used grayscale images scaled to [0, 1].
         # Match these operations to the actual training transforms.
@@ -86,7 +88,7 @@ class MammographyModel(ModalityModel):
         tensor = tensor.unsqueeze(0).repeat(3, 1, 1)
         tensor = tensor.unsqueeze(0).to(self.device)
 
-        logits = self.model(tensor)
+        logits, cam = forward_cam(self.model, tensor, "densenet")
 
         if logits.ndim != 2 or logits.shape[1] != len(self.class_names):
             raise RuntimeError(
@@ -123,6 +125,7 @@ class MammographyModel(ModalityModel):
         )
 
         return {
+            "heatmap": overlay(source, cam),
             "predicted_class": display_classes[raw_class],
             "confidence": float(probabilities[index].item()),
             "probabilities": class_probabilities,
